@@ -1,0 +1,902 @@
+[
+  {
+    "name": "米饭",
+    "category": "主食",
+    "portion": "一碗(约150g)",
+    "kcal": 174
+  },
+  {
+    "name": "馒头",
+    "category": "主食",
+    "portion": "一个(约100g)",
+    "kcal": 223
+  },
+  {
+    "name": "花卷",
+    "category": "主食",
+    "portion": "一个(约100g)",
+    "kcal": 214
+  },
+  {
+    "name": "面条(熟)",
+    "category": "主食",
+    "portion": "一碗(约250g)",
+    "kcal": 280
+  },
+  {
+    "name": "全麦面包",
+    "category": "主食",
+    "portion": "两片(约60g)",
+    "kcal": 156
+  },
+  {
+    "name": "吐司",
+    "category": "主食",
+    "portion": "两片(约60g)",
+    "kcal": 160
+  },
+  {
+    "name": "贝果",
+    "category": "主食",
+    "portion": "一个(约90g)",
+    "kcal": 250
+  },
+  {
+    "name": "燕麦粥",
+    "category": "主食",
+    "portion": "一碗(约300g)",
+    "kcal": 180
+  },
+  {
+    "name": "小米粥",
+    "category": "主食",
+    "portion": "一碗(约300g)",
+    "kcal": 168
+  },
+  {
+    "name": "白粥",
+    "category": "主食",
+    "portion": "一碗(约300g)",
+    "kcal": 138
+  },
+  {
+    "name": "皮蛋瘦肉粥",
+    "category": "主食",
+    "portion": "一碗(约400g)",
+    "kcal": 280
+  },
+  {
+    "name": "炒饭",
+    "category": "主食",
+    "portion": "一盘(约300g)",
+    "kcal": 500
+  },
+  {
+    "name": "炒面",
+    "category": "主食",
+    "portion": "一盘(约300g)",
+    "kcal": 480
+  },
+  {
+    "name": "红薯",
+    "category": "主食",
+    "portion": "一个(约200g)",
+    "kcal": 202
+  },
+  {
+    "name": "玉米",
+    "category": "主食",
+    "portion": "一根(约200g)",
+    "kcal": 212
+  },
+  {
+    "name": "饺子",
+    "category": "主食",
+    "portion": "一盘(12个)",
+    "kcal": 480
+  },
+  {
+    "name": "蒸饺",
+    "category": "主食",
+    "portion": "一笼(8个)",
+    "kcal": 320
+  },
+  {
+    "name": "煎饺",
+    "category": "主食",
+    "portion": "一份(6个)",
+    "kcal": 330
+  },
+  {
+    "name": "包子(猪肉)",
+    "category": "主食",
+    "portion": "一个(约75g)",
+    "kcal": 190
+  },
+  {
+    "name": "菜包",
+    "category": "主食",
+    "portion": "一个(约75g)",
+    "kcal": 150
+  },
+  {
+    "name": "肉夹馍",
+    "category": "主食",
+    "portion": "一个(约150g)",
+    "kcal": 440
+  },
+  {
+    "name": "油条",
+    "category": "主食",
+    "portion": "一根(约60g)",
+    "kcal": 230
+  },
+  {
+    "name": "煎饼果子",
+    "category": "主食",
+    "portion": "一个(约150g)",
+    "kcal": 400
+  },
+  {
+    "name": "手抓饼",
+    "category": "主食",
+    "portion": "一张(约120g)",
+    "kcal": 480
+  },
+  {
+    "name": "烧饼",
+    "category": "主食",
+    "portion": "一个(约80g)",
+    "kcal": 260
+  },
+  {
+    "name": "三明治",
+    "category": "主食",
+    "portion": "一个(约180g)",
+    "kcal": 380
+  },
+  {
+    "name": "汉堡",
+    "category": "主食",
+    "portion": "一个(约200g)",
+    "kcal": 540
+  },
+  {
+    "name": "寿司",
+    "category": "主食",
+    "portion": "一盒(8块)",
+    "kcal": 340
+  },
+  {
+    "name": "饭团",
+    "category": "主食",
+    "portion": "一个(约200g)",
+    "kcal": 300
+  },
+  {
+    "name": "粽子",
+    "category": "主食",
+    "portion": "一个(约150g)",
+    "kcal": 380
+  },
+  {
+    "name": "月饼",
+    "category": "主食",
+    "portion": "一个(约100g)",
+    "kcal": 420
+  },
+  {
+    "name": "汤圆",
+    "category": "主食",
+    "portion": "一碗(6个)",
+    "kcal": 320
+  },
+  {
+    "name": "兰州拉面",
+    "category": "主食",
+    "portion": "一碗(约400g)",
+    "kcal": 470
+  },
+  {
+    "name": "热干面",
+    "category": "主食",
+    "portion": "一碗(约300g)",
+    "kcal": 530
+  },
+  {
+    "name": "重庆小面",
+    "category": "主食",
+    "portion": "一碗(约400g)",
+    "kcal": 520
+  },
+  {
+    "name": "螺蛳粉",
+    "category": "主食",
+    "portion": "一碗(约400g)",
+    "kcal": 620
+  },
+  {
+    "name": "酸辣粉",
+    "category": "主食",
+    "portion": "一碗(约400g)",
+    "kcal": 540
+  },
+  {
+    "name": "过桥米线",
+    "category": "主食",
+    "portion": "一碗(约500g)",
+    "kcal": 600
+  },
+  {
+    "name": "炸酱面",
+    "category": "主食",
+    "portion": "一碗(约400g)",
+    "kcal": 560
+  },
+  {
+    "name": "油泼面",
+    "category": "主食",
+    "portion": "一碗(约400g)",
+    "kcal": 580
+  },
+  {
+    "name": "红烧牛肉面",
+    "category": "主食",
+    "portion": "一碗(约500g)",
+    "kcal": 640
+  },
+  {
+    "name": "凉皮",
+    "category": "主食",
+    "portion": "一份(约300g)",
+    "kcal": 380
+  },
+  {
+    "name": "肠粉",
+    "category": "主食",
+    "portion": "一份(约200g)",
+    "kcal": 280
+  },
+  {
+    "name": "炒河粉",
+    "category": "主食",
+    "portion": "一盘(约300g)",
+    "kcal": 520
+  },
+  {
+    "name": "疙瘩汤",
+    "category": "主食",
+    "portion": "一碗(约300g)",
+    "kcal": 220
+  },
+  {
+    "name": "鸡蛋(水煮)",
+    "category": "蛋奶",
+    "portion": "一个(约50g)",
+    "kcal": 72
+  },
+  {
+    "name": "煎蛋",
+    "category": "蛋奶",
+    "portion": "一个(约60g)",
+    "kcal": 110
+  },
+  {
+    "name": "茶叶蛋",
+    "category": "蛋奶",
+    "portion": "一个(约50g)",
+    "kcal": 80
+  },
+  {
+    "name": "蒸蛋羹",
+    "category": "蛋奶",
+    "portion": "一碗(约150g)",
+    "kcal": 120
+  },
+  {
+    "name": "牛奶",
+    "category": "蛋奶",
+    "portion": "一杯(约250ml)",
+    "kcal": 135
+  },
+  {
+    "name": "酸奶",
+    "category": "蛋奶",
+    "portion": "一杯(约200g)",
+    "kcal": 144
+  },
+  {
+    "name": "豆浆",
+    "category": "蛋奶",
+    "portion": "一杯(约250ml)",
+    "kcal": 88
+  },
+  {
+    "name": "豆腐",
+    "category": "蛋奶",
+    "portion": "一份(约150g)",
+    "kcal": 120
+  },
+  {
+    "name": "鸡胸肉",
+    "category": "荤菜",
+    "portion": "一份(约100g)",
+    "kcal": 133
+  },
+  {
+    "name": "鸡腿(去皮)",
+    "category": "荤菜",
+    "portion": "一个(约120g)",
+    "kcal": 175
+  },
+  {
+    "name": "鸡翅",
+    "category": "荤菜",
+    "portion": "一个(约50g)",
+    "kcal": 130
+  },
+  {
+    "name": "红烧肉",
+    "category": "荤菜",
+    "portion": "一份(约100g)",
+    "kcal": 480
+  },
+  {
+    "name": "烤肉",
+    "category": "荤菜",
+    "portion": "一份(约200g)",
+    "kcal": 590
+  },
+  {
+    "name": "牛排",
+    "category": "荤菜",
+    "portion": "一份(约150g)",
+    "kcal": 445
+  },
+  {
+    "name": "排骨",
+    "category": "荤菜",
+    "portion": "一份(约150g)",
+    "kcal": 500
+  },
+  {
+    "name": "培根",
+    "category": "荤菜",
+    "portion": "两片(约30g)",
+    "kcal": 110
+  },
+  {
+    "name": "火腿片",
+    "category": "荤菜",
+    "portion": "三片(约45g)",
+    "kcal": 60
+  },
+  {
+    "name": "烤肠",
+    "category": "荤菜",
+    "portion": "一根(约60g)",
+    "kcal": 170
+  },
+  {
+    "name": "清蒸鱼",
+    "category": "荤菜",
+    "portion": "一条(约200g)",
+    "kcal": 380
+  },
+  {
+    "name": "红烧鱼",
+    "category": "荤菜",
+    "portion": "一条(约200g)",
+    "kcal": 480
+  },
+  {
+    "name": "烤鱼",
+    "category": "荤菜",
+    "portion": "一份(约600g)",
+    "kcal": 900
+  },
+  {
+    "name": "酸菜鱼",
+    "category": "荤菜",
+    "portion": "一份(约400g)",
+    "kcal": 550
+  },
+  {
+    "name": "虾",
+    "category": "荤菜",
+    "portion": "一份(约100g)",
+    "kcal": 93
+  },
+  {
+    "name": "小龙虾",
+    "category": "荤菜",
+    "portion": "一份(约500g带壳)",
+    "kcal": 500
+  },
+  {
+    "name": "炸鸡",
+    "category": "荤菜",
+    "portion": "一份(约200g)",
+    "kcal": 560
+  },
+  {
+    "name": "铁板鱿鱼",
+    "category": "荤菜",
+    "portion": "一份(约150g)",
+    "kcal": 220
+  },
+  {
+    "name": "蟹肉棒",
+    "category": "荤菜",
+    "portion": "一份(约100g)",
+    "kcal": 95
+  },
+  {
+    "name": "鱼香肉丝",
+    "category": "荤菜",
+    "portion": "一份(约250g)",
+    "kcal": 420
+  },
+  {
+    "name": "宫保鸡丁",
+    "category": "荤菜",
+    "portion": "一份(约250g)",
+    "kcal": 460
+  },
+  {
+    "name": "麻婆豆腐",
+    "category": "素菜",
+    "portion": "一份(约250g)",
+    "kcal": 350
+  },
+  {
+    "name": "回锅肉",
+    "category": "荤菜",
+    "portion": "一份(约250g)",
+    "kcal": 580
+  },
+  {
+    "name": "糖醋里脊",
+    "category": "荤菜",
+    "portion": "一份(约250g)",
+    "kcal": 500
+  },
+  {
+    "name": "水煮肉片",
+    "category": "荤菜",
+    "portion": "一份(约300g)",
+    "kcal": 520
+  },
+  {
+    "name": "农家小炒肉",
+    "category": "荤菜",
+    "portion": "一份(约250g)",
+    "kcal": 480
+  },
+  {
+    "name": "青椒肉丝",
+    "category": "荤菜",
+    "portion": "一份(约250g)",
+    "kcal": 320
+  },
+  {
+    "name": "西红柿炒蛋",
+    "category": "素菜",
+    "portion": "一份(约250g)",
+    "kcal": 200
+  },
+  {
+    "name": "土豆炖牛肉",
+    "category": "荤菜",
+    "portion": "一份(约300g)",
+    "kcal": 400
+  },
+  {
+    "name": "可乐鸡翅",
+    "category": "荤菜",
+    "portion": "一份(约250g)",
+    "kcal": 480
+  },
+  {
+    "name": "白切鸡",
+    "category": "荤菜",
+    "portion": "一份(约200g)",
+    "kcal": 380
+  },
+  {
+    "name": "北京烤鸭",
+    "category": "荤菜",
+    "portion": "三块(约150g)",
+    "kcal": 450
+  },
+  {
+    "name": "羊肉串",
+    "category": "荤菜",
+    "portion": "五串(约150g)",
+    "kcal": 350
+  },
+  {
+    "name": "地三鲜",
+    "category": "素菜",
+    "portion": "一份(约300g)",
+    "kcal": 350
+  },
+  {
+    "name": "干锅花菜",
+    "category": "素菜",
+    "portion": "一份(约300g)",
+    "kcal": 300
+  },
+  {
+    "name": "紫菜蛋花汤",
+    "category": "汤锅",
+    "portion": "一碗(约300ml)",
+    "kcal": 60
+  },
+  {
+    "name": "冬瓜排骨汤",
+    "category": "汤锅",
+    "portion": "一碗(约300ml)",
+    "kcal": 150
+  },
+  {
+    "name": "麻辣烫",
+    "category": "汤锅",
+    "portion": "一碗(约500g)",
+    "kcal": 600
+  },
+  {
+    "name": "冒菜",
+    "category": "汤锅",
+    "portion": "一碗(约400g)",
+    "kcal": 550
+  },
+  {
+    "name": "麻辣香锅",
+    "category": "汤锅",
+    "portion": "一份(约400g)",
+    "kcal": 700
+  },
+  {
+    "name": "火锅",
+    "category": "汤锅",
+    "portion": "一餐(人均估算)",
+    "kcal": 1100
+  },
+  {
+    "name": "关东煮",
+    "category": "汤锅",
+    "portion": "一份(约300g)",
+    "kcal": 250
+  },
+  {
+    "name": "西兰花",
+    "category": "素菜",
+    "portion": "一份(约150g)",
+    "kcal": 51
+  },
+  {
+    "name": "番茄",
+    "category": "素菜",
+    "portion": "一个(约150g)",
+    "kcal": 27
+  },
+  {
+    "name": "黄瓜",
+    "category": "素菜",
+    "portion": "一根(约200g)",
+    "kcal": 30
+  },
+  {
+    "name": "土豆丝",
+    "category": "素菜",
+    "portion": "一盘(约200g)",
+    "kcal": 164
+  },
+  {
+    "name": "蔬菜沙拉",
+    "category": "素菜",
+    "portion": "一份(约200g)",
+    "kcal": 180
+  },
+  {
+    "name": "生菜",
+    "category": "素菜",
+    "portion": "一份(约150g)",
+    "kcal": 25
+  },
+  {
+    "name": "菠菜",
+    "category": "素菜",
+    "portion": "一份(约150g)",
+    "kcal": 40
+  },
+  {
+    "name": "胡萝卜",
+    "category": "素菜",
+    "portion": "一根(约100g)",
+    "kcal": 41
+  },
+  {
+    "name": "蒜蓉空心菜",
+    "category": "素菜",
+    "portion": "一份(约250g)",
+    "kcal": 150
+  },
+  {
+    "name": "凉拌木耳",
+    "category": "素菜",
+    "portion": "一份(约150g)",
+    "kcal": 90
+  },
+  {
+    "name": "苹果",
+    "category": "水果",
+    "portion": "一个(约200g)",
+    "kcal": 104
+  },
+  {
+    "name": "香蕉",
+    "category": "水果",
+    "portion": "一根(约120g)",
+    "kcal": 132
+  },
+  {
+    "name": "橙子",
+    "category": "水果",
+    "portion": "一个(约180g)",
+    "kcal": 90
+  },
+  {
+    "name": "西瓜",
+    "category": "水果",
+    "portion": "一块(约300g)",
+    "kcal": 92
+  },
+  {
+    "name": "葡萄",
+    "category": "水果",
+    "portion": "一串(约200g)",
+    "kcal": 92
+  },
+  {
+    "name": "草莓",
+    "category": "水果",
+    "portion": "十颗(约150g)",
+    "kcal": 48
+  },
+  {
+    "name": "蓝莓",
+    "category": "水果",
+    "portion": "一盒(约125g)",
+    "kcal": 72
+  },
+  {
+    "name": "芒果",
+    "category": "水果",
+    "portion": "一个(约250g)",
+    "kcal": 150
+  },
+  {
+    "name": "菠萝",
+    "category": "水果",
+    "portion": "半个(约300g)",
+    "kcal": 150
+  },
+  {
+    "name": "榴莲",
+    "category": "水果",
+    "portion": "两块(约150g)",
+    "kcal": 360
+  },
+  {
+    "name": "荔枝",
+    "category": "水果",
+    "portion": "五颗(约100g)",
+    "kcal": 71
+  },
+  {
+    "name": "猕猴桃",
+    "category": "水果",
+    "portion": "一个(约100g)",
+    "kcal": 61
+  },
+  {
+    "name": "火龙果",
+    "category": "水果",
+    "portion": "半个(约300g)",
+    "kcal": 180
+  },
+  {
+    "name": "柚子",
+    "category": "水果",
+    "portion": "两瓣(约200g)",
+    "kcal": 82
+  },
+  {
+    "name": "哈密瓜",
+    "category": "水果",
+    "portion": "一块(约300g)",
+    "kcal": 108
+  },
+  {
+    "name": "圣女果",
+    "category": "水果",
+    "portion": "十颗(约150g)",
+    "kcal": 33
+  },
+  {
+    "name": "美式咖啡",
+    "category": "饮品",
+    "portion": "一杯(约350ml)",
+    "kcal": 10
+  },
+  {
+    "name": "拿铁咖啡",
+    "category": "饮品",
+    "portion": "一杯(约350ml)",
+    "kcal": 180
+  },
+  {
+    "name": "生椰拿铁",
+    "category": "饮品",
+    "portion": "一杯(约350ml)",
+    "kcal": 250
+  },
+  {
+    "name": "奶茶(全糖)",
+    "category": "饮品",
+    "portion": "一杯(500ml)",
+    "kcal": 350
+  },
+  {
+    "name": "奶茶(三分糖)",
+    "category": "饮品",
+    "portion": "一杯(500ml)",
+    "kcal": 280
+  },
+  {
+    "name": "鲜榨橙汁",
+    "category": "饮品",
+    "portion": "一杯(约300ml)",
+    "kcal": 140
+  },
+  {
+    "name": "可乐",
+    "category": "饮品",
+    "portion": "一罐(330ml)",
+    "kcal": 142
+  },
+  {
+    "name": "零度可乐",
+    "category": "饮品",
+    "portion": "一罐(330ml)",
+    "kcal": 0
+  },
+  {
+    "name": "雪碧",
+    "category": "饮品",
+    "portion": "一罐(330ml)",
+    "kcal": 140
+  },
+  {
+    "name": "气泡水",
+    "category": "饮品",
+    "portion": "一瓶(500ml)",
+    "kcal": 0
+  },
+  {
+    "name": "运动饮料",
+    "category": "饮品",
+    "portion": "一瓶(500ml)",
+    "kcal": 120
+  },
+  {
+    "name": "啤酒",
+    "category": "饮品",
+    "portion": "一瓶(约500ml)",
+    "kcal": 215
+  },
+  {
+    "name": "红酒",
+    "category": "饮品",
+    "portion": "一杯(约150ml)",
+    "kcal": 125
+  },
+  {
+    "name": "白酒",
+    "category": "饮品",
+    "portion": "一两(50ml)",
+    "kcal": 175
+  },
+  {
+    "name": "薯片",
+    "category": "零食",
+    "portion": "一包(约70g)",
+    "kcal": 380
+  },
+  {
+    "name": "薯条",
+    "category": "零食",
+    "portion": "一份(约110g)",
+    "kcal": 330
+  },
+  {
+    "name": "巧克力",
+    "category": "零食",
+    "portion": "一块(约25g)",
+    "kcal": 140
+  },
+  {
+    "name": "蛋糕",
+    "category": "零食",
+    "portion": "一块(约100g)",
+    "kcal": 320
+  },
+  {
+    "name": "提拉米苏",
+    "category": "零食",
+    "portion": "一块(约120g)",
+    "kcal": 450
+  },
+  {
+    "name": "泡芙",
+    "category": "零食",
+    "portion": "一个(约80g)",
+    "kcal": 250
+  },
+  {
+    "name": "曲奇饼干",
+    "category": "零食",
+    "portion": "三块(约45g)",
+    "kcal": 220
+  },
+  {
+    "name": "冰淇淋",
+    "category": "零食",
+    "portion": "一个(约80g)",
+    "kcal": 200
+  },
+  {
+    "name": "坚果",
+    "category": "零食",
+    "portion": "一小袋(约30g)",
+    "kcal": 180
+  },
+  {
+    "name": "瓜子",
+    "category": "零食",
+    "portion": "一把(约30g)",
+    "kcal": 170
+  },
+  {
+    "name": "辣条",
+    "category": "零食",
+    "portion": "一包(约50g)",
+    "kcal": 260
+  },
+  {
+    "name": "猪肉脯",
+    "category": "零食",
+    "portion": "一包(约50g)",
+    "kcal": 190
+  },
+  {
+    "name": "鸡蛋仔",
+    "category": "零食",
+    "portion": "一份(约150g)",
+    "kcal": 400
+  },
+  {
+    "name": "麻薯",
+    "category": "零食",
+    "portion": "一个(约60g)",
+    "kcal": 200
+  },
+  {
+    "name": "烤冷面",
+    "category": "主食",
+    "portion": "一份(约200g)",
+    "kcal": 420
+  }
+]

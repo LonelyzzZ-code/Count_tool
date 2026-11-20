@@ -1,0 +1,22 @@
+/node_modules
+/oh_modules
+/local.properties
+/.idea
+**/build
+/.hvigor
+.cxx
+/.clangd
+/.clang-format
+/.clang-tidy
+**/.test
+/.appanalyzer
+.mimosa
+
+# macOS exFAT 资源分叉文件与系统文件
+._*
+.DS_Store
+
+# 签名材料
+**/.cer
+**/.p7b
+**/.p12
