@@ -34,6 +34,8 @@ export struct RecordPage {
   // 收藏的一餐预填：首页点"添加"后经 AppStorage 传入，确认后才入库
   @StorageLink('pendingFavorite') @Watch('onPendingFavorite') pendingJson: string = ''
   @State pendingItems: FavoriteMealItem[] = []
+  // 数据变更总线：他页写入后刷新今日已摄入（TabContent 懒加载，aboutToAppear 只执行一次）
+  @StorageLink('recordVersion') @Watch('refreshData') recordVersion: number = 0
 
   aboutToAppear(): void {
     // 按当前时刻推断默认餐次：<10点早餐，10-15点午餐，其余晚餐
@@ -74,6 +76,7 @@ export struct RecordPage {
     }
     promptAction.showToast({ message: `已记录整餐 ${this.pendingItems.length} 项` })
     this.pendingItems = []
+    this.pendingJson = '' // 清空预填源，同一收藏再次带入时值变化才能触发 @Watch
     AppStorage.setOrCreate('activeTabIndex', 0)
   }
 
@@ -212,6 +215,7 @@ export struct RecordPage {
                 })
                 .onClick(() => {
                   this.pendingItems = [] // 手动点选时清除整餐预填
+                  this.pendingJson = ''
                   this.selected = item
                 })
               }, (item: FoodItem) => `${item.name}_${this.category}`)

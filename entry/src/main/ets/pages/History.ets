@@ -6,7 +6,8 @@ import { GoalService } from '../service/GoalService'
 
 const DAYS = 14
 const WEEK_NAMES: string[] = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-const BAR_AREA_H = 160 // 柱状图绘图区高度
+const BAR_AREA_H = 160 // 柱状图绘图区总高度
+const LABEL_AREA = 18 // 柱子下方日期标签+间距的预留高度（目标线对齐与防溢出都要扣掉）
 
 @Component
 export struct History {
@@ -17,6 +18,8 @@ export struct History {
   @State recordDays: number = 0 // 有记录的天数
   @State goalKcal: number = 0
   @State expandedDate: string = '' // 当前展开的日期
+  // 数据变更总线：其他页写入记录/改目标后自动重载（TabContent 懒加载，aboutToAppear 只执行一次）
+  @StorageLink('recordVersion') @Watch('load') recordVersion: number = 0
   private maxScale: number = 1 // 柱高归一化分母：max(最大日摄入, 目标)
 
   aboutToAppear(): void {
@@ -87,9 +90,9 @@ export struct History {
     this.load()
   }
 
-  // 柱高（px）
+  // 柱高（px）：最高柱 + 标签区不超出绘图区
   private barH(intake: number): number {
-    return Math.max(4, Math.round(intake / this.maxScale * BAR_AREA_H))
+    return Math.max(4, Math.round(intake / this.maxScale * (BAR_AREA_H - LABEL_AREA)))
   }
 
   // 日期标签 '9/25'
@@ -164,7 +167,7 @@ export struct History {
                 .height(2)
                 .backgroundColor('#F5A623')
                 .opacity(0.9)
-                .margin({ top: BAR_AREA_H - this.barH(this.goalKcal) })
+                .margin({ top: BAR_AREA_H - LABEL_AREA - this.barH(this.goalKcal) })
 
               Row({ space: 4 }) {
                 ForEach(this.days, (d: DayStat) => {

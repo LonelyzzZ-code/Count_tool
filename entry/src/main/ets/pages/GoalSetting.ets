@@ -15,6 +15,8 @@ export struct GoalSetting {
   @State goalInput: string = ''
   @State hint: string = ''
   @State summary: DailySummary | null = null
+  // 数据变更总线：改目标/加记录后刷新卡片上的今日摄入与剩余（保存自身也会经 bump 回调到此）
+  @StorageLink('recordVersion') @Watch('onDataChange') recordVersion: number = 0
 
   aboutToAppear(): void {
     this.goalInput = `${GoalService.get(this.ctx())}`
@@ -23,6 +25,10 @@ export struct GoalSetting {
 
   private ctx(): common.UIAbilityContext {
     return this.getUIContext().getHostContext() as common.UIAbilityContext
+  }
+
+  private onDataChange(): void {
+    this.summary = RecordService.getTodaySummary(this.ctx(), RecordService.todayStr())
   }
 
   private current(): number {
