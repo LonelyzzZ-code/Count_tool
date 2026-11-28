@@ -20,3 +20,8 @@
 **/.cer
 **/.p7b
 **/.p12
+
+# Python 后端
+server/.venv/
+__pycache__/
+.env
