@@ -3,6 +3,8 @@ import { common } from '@kit.AbilityKit'
 import { FoodRecord, DayStat } from '../model/Models'
 import { RecordService } from '../service/RecordService'
 import { GoalService } from '../service/GoalService'
+import { MockData } from '../common/MockData'
+import { isRealEntry } from '../common/EntryFlag'
 
 const DAYS = 14
 const WEEK_NAMES: string[] = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -31,13 +33,16 @@ export struct History {
   }
 
   private load(): void {
+    const host = this.getUIContext().getHostContext()
+    const isPreview = !isRealEntry() // 预览器走 FakeUIAbility（空生命周期），用内存 mock
+    const context = host as common.UIAbilityContext
     const today = RecordService.todayStr()
     const startD = new Date(`${today}T00:00:00`)
     startD.setDate(startD.getDate() - (DAYS - 1))
     const startDate = RecordService.dateStr(startD)
-    this.goalKcal = GoalService.get(this.ctx())
+    this.goalKcal = isPreview ? MockData.goal() : GoalService.get(context)
 
-    const records = RecordService.getRange(this.ctx(), startDate, today)
+    const records = isPreview ? MockData.records() : RecordService.getRange(context, startDate, today)
     const list: DayStat[] = []
     let total = 0
     let ok = 0
@@ -82,15 +87,42 @@ export struct History {
     this.maxScale = Math.max(maxIntake, this.goalKcal, 1)
   }
 
-  private del(id: number | undefined): void {
+  // 删除前弹确认：记录没有编辑功能，删了就找不回来
+  private del(r: FoodRecord): void {
+    const dialog: AlertDialogParamWithButtons = {
+      message: `删除「${r.meal} · ${r.foodName}」这条记录？`,
+      autoCancel: true,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: $r('app.color.danger'),
+        action: () => {
+          this.doDelete(r.id)
+        }
+      }
+    }
+    this.getUIContext().showAlertDialog(dialog)
+  }
+
+  private doDelete(id: number | undefined): void {
     if (id === undefined) {
       return
     }
-    RecordService.deleteRecord(this.ctx(), id) // 内部 bump，首页同步刷新
+    const host = this.getUIContext().getHostContext()
+    if (!isRealEntry()) { // 预览器：直接改内存数据
+      MockData.removeById(id)
+      this.load()
+      return
+    }
+    RecordService.deleteRecord(host as common.UIAbilityContext, id) // 内部 bump，首页同步刷新
     this.load()
   }
 
-  // 柱高（px）：最高柱 + 标签区不超出绘图区
+  // 柱高（vp）：最高柱 + 标签区不超出绘图区
   private barH(intake: number): number {
     return Math.max(4, Math.round(intake / this.maxScale * (BAR_AREA_H - LABEL_AREA)))
   }
@@ -105,9 +137,9 @@ export struct History {
     Column() {
       // 顶部标题栏
       Row() {
-        Text('历史记录').fontSize(20).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+        Text('历史记录').fontSize(20).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
         Blank()
-        Text('最近 14 天').fontSize(12).fontColor('#9AA1AA')
+        Text('最近 14 天').fontSize(12).fontColor($r('app.color.ink_tertiary'))
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 8 })
@@ -117,33 +149,33 @@ export struct History {
           // 顶部三统计卡
           Row({ space: 10 }) {
             Column({ space: 4 }) {
-              Text('日均摄入').fontSize(12).fontColor('#9AA1AA')
-              Text(`${this.dailyAvg}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor('#1F2430')
-              Text('kcal').fontSize(11).fontColor('#9AA1AA')
+              Text('日均摄入').fontSize(12).fontColor($r('app.color.ink_tertiary'))
+              Text(`${this.dailyAvg}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
+              Text('kcal').fontSize(11).fontColor($r('app.color.ink_tertiary'))
             }
             .layoutWeight(1)
             .padding({ top: 14, bottom: 14 })
-            .backgroundColor(Color.White)
+            .backgroundColor($r('app.color.surface'))
             .borderRadius(16)
 
             Column({ space: 4 }) {
-              Text('达标天数').fontSize(12).fontColor('#9AA1AA')
-              Text(`${this.okDays}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor('#0FA968')
-              Text('未超标').fontSize(11).fontColor('#9AA1AA')
+              Text('达标天数').fontSize(12).fontColor($r('app.color.ink_tertiary'))
+              Text(`${this.okDays}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor($r('app.color.success'))
+              Text('未超标').fontSize(11).fontColor($r('app.color.ink_tertiary'))
             }
             .layoutWeight(1)
             .padding({ top: 14, bottom: 14 })
-            .backgroundColor(Color.White)
+            .backgroundColor($r('app.color.surface'))
             .borderRadius(16)
 
             Column({ space: 4 }) {
-              Text('超标天数').fontSize(12).fontColor('#9AA1AA')
-              Text(`${this.overDays}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor('#E5484D')
-              Text('超出目标').fontSize(11).fontColor('#9AA1AA')
+              Text('超标天数').fontSize(12).fontColor($r('app.color.ink_tertiary'))
+              Text(`${this.overDays}`).fontSize(22).fontWeight(FontWeight.Bold).fontColor($r('app.color.danger'))
+              Text('超出目标').fontSize(11).fontColor($r('app.color.ink_tertiary'))
             }
             .layoutWeight(1)
             .padding({ top: 14, bottom: 14 })
-            .backgroundColor(Color.White)
+            .backgroundColor($r('app.color.surface'))
             .borderRadius(16)
           }
           .width('100%')
@@ -151,13 +183,13 @@ export struct History {
           // 两周摄入趋势
           Column({ space: 12 }) {
             Row() {
-              Text('两周摄入趋势').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+              Text('两周摄入趋势').fontSize(16).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
               Blank()
-              Text('单位：kcal').fontSize(12).fontColor('#9AA1AA')
+              Text('单位：kcal').fontSize(12).fontColor($r('app.color.ink_tertiary'))
             }
             .width('100%')
-            Text(`柱形为每日总摄入，橙色线为每日目标 ${this.goalKcal} kcal`)
-              .fontSize(11).fontColor('#9AA1AA')
+            Text(`柱形为每日总摄入，高亮线为每日目标 ${this.goalKcal} kcal`)
+              .fontSize(11).fontColor($r('app.color.ink_tertiary'))
               .width('100%')
 
             // 柱状图：目标横线用 Stack 叠加，位置按 goal/maxScale 折算
@@ -165,7 +197,7 @@ export struct History {
               Column()
                 .width('100%')
                 .height(2)
-                .backgroundColor('#F5A623')
+                .backgroundColor($r('app.color.accent'))
                 .opacity(0.9)
                 .margin({ top: BAR_AREA_H - LABEL_AREA - this.barH(this.goalKcal) })
 
@@ -175,11 +207,11 @@ export struct History {
                     Column()
                       .width('100%')
                       .height(this.barH(d.intakeKcal))
-                      .backgroundColor(d.intakeKcal > this.goalKcal ? '#F5A623' : '#3AC293')
+                      .backgroundColor(d.intakeKcal > this.goalKcal ? $r('app.color.accent') : $r('app.color.success'))
                       .borderRadius(3)
                     Text(this.dateLabel(d.date))
                       .fontSize(9)
-                      .fontColor('#9AA1AA')
+                      .fontColor($r('app.color.ink_tertiary'))
                       .maxLines(1)
                   }
                   .layoutWeight(1)
@@ -193,14 +225,14 @@ export struct History {
             .height(BAR_AREA_H)
 
             Text(`趋势判断：日均 ${this.dailyAvg} kcal，${this.overDays === 0 ? '未超目标' : `有 ${this.overDays} 天超出目标`}`)
-              .fontSize(12).fontColor('#5A6472')
+              .fontSize(12).fontColor($r('app.color.ink_secondary'))
               .padding(10)
-              .backgroundColor('#F6F7F9')
+              .backgroundColor($r('app.color.surface_alt'))
               .borderRadius(10)
               .width('100%')
           }
           .padding(14)
-          .backgroundColor(Color.White)
+          .backgroundColor($r('app.color.surface'))
           .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
           .width('100%')
@@ -208,9 +240,9 @@ export struct History {
           // 每日明细列表
           Column({ space: 10 }) {
             Row() {
-              Text('每日饮食明细').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+              Text('每日饮食明细').fontSize(16).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
               Blank()
-              Text('点击展开').fontSize(12).fontColor('#9AA1AA')
+              Text('点击展开').fontSize(12).fontColor($r('app.color.ink_tertiary'))
             }
             .width('100%')
 
@@ -219,19 +251,19 @@ export struct History {
                 // 日汇总行
                 Row({ space: 10 }) {
                   Column({ space: 2 }) {
-                    Text(d.weekText).fontSize(11).fontColor('#9AA1AA')
+                    Text(d.weekText).fontSize(11).fontColor($r('app.color.ink_tertiary'))
                     Text(`${parseInt(d.date.split('-')[1])}月${parseInt(d.date.split('-')[2])}日`)
-                      .fontSize(14).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+                      .fontSize(14).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
                   }
                   .alignItems(HorizontalAlign.Start)
 
                   Column({ space: 2 }) {
                     Row({ space: 4 }) {
-                      Text(`${d.intakeKcal}`).fontSize(16).fontWeight(FontWeight.Bold).fontColor('#1F2430')
-                      Text('kcal').fontSize(11).fontColor('#9AA1AA')
+                      Text(`${d.intakeKcal}`).fontSize(16).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
+                      Text('kcal').fontSize(11).fontColor($r('app.color.ink_tertiary'))
                     }
                     .alignItems(VerticalAlign.Bottom)
-                    Text(`${d.recordCount} 条记录`).fontSize(11).fontColor('#9AA1AA')
+                    Text(`${d.recordCount} 条记录`).fontSize(11).fontColor($r('app.color.ink_tertiary'))
                   }
                   .alignItems(HorizontalAlign.Start)
 
@@ -240,12 +272,13 @@ export struct History {
                   Text(d.remainKcal >= 0 ? `剩余 ${d.remainKcal}` : `超出 ${-d.remainKcal}`)
                     .fontSize(12)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor(d.remainKcal >= 0 ? '#0FA968' : '#E5484D')
+                    .fontColor(d.remainKcal >= 0 ? $r('app.color.success') : $r('app.color.danger'))
                     .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-                    .backgroundColor(d.remainKcal >= 0 ? '#E6F6EF' : '#FDECEC')
+                    .backgroundColor(d.remainKcal >= 0 ? $r('app.color.success_soft') : $r('app.color.danger_soft'))
                     .borderRadius(10)
 
-                  Text(this.expandedDate === d.date ? '⌃' : '⌄').fontSize(14).fontColor('#9AA1AA')
+                  Image(this.expandedDate === d.date ? $r('app.media.ic_chevron_up') : $r('app.media.ic_chevron_down'))
+                    .width(16).height(16)
                 }
                 .width('100%')
                 .onClick(() => {
@@ -255,37 +288,37 @@ export struct History {
                 // 展开区：当日明细
                 if (this.expandedDate === d.date) {
                   if (d.records.length === 0) {
-                    Text('当日暂无记录').fontSize(12).fontColor('#9AA1AA').padding(8)
+                    Text('当日暂无记录').fontSize(12).fontColor($r('app.color.ink_tertiary')).padding(8)
                       .width('100%').textAlign(TextAlign.Center)
                   } else {
                     ForEach(d.records, (r: FoodRecord) => {
                       Row({ space: 8 }) {
                         Column({ space: 2 }) {
-                          Text(`${r.meal} · ${r.foodName}`).fontSize(13).fontColor('#1F2430')
-                          Text(`${r.portion} · ${r.createTime}`).fontSize(11).fontColor('#9AA1AA')
+                          Text(`${r.meal} · ${r.foodName}`).fontSize(13).fontColor($r('app.color.ink'))
+                          Text(`${r.portion} · ${r.createTime}`).fontSize(11).fontColor($r('app.color.ink_tertiary'))
                         }
                         .alignItems(HorizontalAlign.Start)
 
                         Blank()
 
-                        Text(`${r.kcal} kcal`).fontSize(13).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+                        Text(`${r.kcal} kcal`).fontSize(13).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
                         Text('删')
-                          .fontSize(12).fontColor('#E5484D')
+                          .fontSize(12).fontColor($r('app.color.danger'))
                           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-                          .backgroundColor('#FDECEC')
+                          .backgroundColor($r('app.color.danger_soft'))
                           .borderRadius(10)
-                          .onClick(() => this.del(r.id))
+                          .onClick(() => this.del(r))
                       }
                       .width('100%')
                       .padding(8)
-                      .backgroundColor('#F6F7F9')
+                      .backgroundColor($r('app.color.surface_alt'))
                       .borderRadius(10)
                     }, (r: FoodRecord) => `${r.id}`)
                   }
                 }
               }
               .padding(12)
-              .backgroundColor(Color.White)
+              .backgroundColor($r('app.color.surface'))
               .borderRadius(16)
               .width('100%')
             }, (d: DayStat) => d.date)
@@ -293,7 +326,8 @@ export struct History {
           .alignItems(HorizontalAlign.Start)
           .width('100%')
         }
-        .padding({ left: 16, right: 16, bottom: 24 })
+        // 底部留出 AI 悬浮按钮的高度，避免遮住最后一张卡片
+        .padding({ left: 16, right: 16, bottom: 96 })
       }
       .layoutWeight(1)
       .scrollBar(BarState.Off)
@@ -302,6 +336,6 @@ export struct History {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F6F7F9')
+    .backgroundColor($r('app.color.bg_page'))
   }
 }

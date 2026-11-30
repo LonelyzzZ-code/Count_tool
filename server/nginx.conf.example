@@ -1,0 +1,30 @@
+# Count_tool AI 后端的 nginx 反向代理示例
+# 部署：cp server/nginx.conf.example /etc/nginx/conf.d/count-tool.conf，按需修改后 nginx -t && systemctl reload nginx
+# 作用：80 端口转发到 127.0.0.1:8000；按客户端 IP 限流，超出的请求返回 429（App 端提示"请求过于频繁"）
+#   - 登录 / 注册：每 IP 10 次/分钟 —— 接口本身没有防暴力破解
+#   - AI 接口：每 IP 30 次/分钟 —— 注册是开放的，防止别人拿到地址后刷模型额度
+# limit_req_zone 必须位于 http 块内；conf.d/*.conf 默认就是被 http 块 include 的
+limit_req_zone $binary_remote_addr zone=ct_auth:10m rate=10r/m;
+limit_req_zone $binary_remote_addr zone=ct_ai:10m   rate=30r/m;
+
+server {
+    listen 80;
+    server_name _; # 有域名就换成域名
+
+    location /api/auth/ {
+        limit_req zone=ct_auth burst=5 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /api/ {
+        limit_req zone=ct_ai burst=10 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 65s; # App 端读超时 60s，nginx 不能比它先断
+    }
+}

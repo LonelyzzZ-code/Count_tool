@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "module description"
+      "value": "Count_tool 主模块"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "description"
+      "value": "应用入口，承载首页与全局导航"
     },
     {
       "name": "EntryAbility_label",
-      "value": "label"
+      "value": "Count_tool"
     }
   ]
 }

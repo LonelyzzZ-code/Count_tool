@@ -3,25 +3,12 @@ import { common } from '@kit.AbilityKit'
 import { FoodItem, FavoriteMealItem, FavoriteMeal } from '../model/Models'
 import { FoodService } from '../service/FoodService'
 import { RecordService } from '../service/RecordService'
-import { promptAction } from '@kit.ArkUI'
+import { catPhoto } from '../common/FoodVisuals'
+import { MockData } from '../common/MockData'
+import { isRealEntry } from '../common/EntryFlag'
 
 const CATEGORIES: string[] = ['全部', '主食', '荤菜', '素菜', '蛋奶', '饮品', '水果', '零食', '汤锅']
 const MEAL_NAMES: string[] = ['早餐', '午餐', '晚餐', '加餐']
-
-// 分类 → emoji 图标（收藏卡与 chips 用）
-function catIcon(category: string): string {
-  switch (category) {
-    case '主食': return '🍚'
-    case '荤菜': return '🥩'
-    case '素菜': return '🥬'
-    case '蛋奶': return '🥚'
-    case '饮品': return '🥤'
-    case '水果': return '🍎'
-    case '零食': return '🍪'
-    case '汤锅': return '🍲'
-    default: return '🍽️'
-  }
-}
 
 @Component
 export struct RecordPage {
@@ -36,12 +23,30 @@ export struct RecordPage {
   @State pendingItems: FavoriteMealItem[] = []
   // 数据变更总线：他页写入后刷新今日已摄入（TabContent 懒加载，aboutToAppear 只执行一次）
   @StorageLink('recordVersion') @Watch('refreshData') recordVersion: number = 0
+  // 切到本 Tab 时检查是否跨天：页面常驻，隔天的默认餐次要按新一天的时段重推
+  @StorageLink('activeTabIndex') @Watch('onTabEnter') curTab: number = 0
+  private mealDate: string = '' // 当前默认餐次是哪天推断的
 
   aboutToAppear(): void {
-    // 按当前时刻推断默认餐次：<10点早餐，10-15点午餐，其余晚餐
-    const h = new Date().getHours()
-    this.meal = h < 10 ? '早餐' : (h < 15 ? '午餐' : '晚餐')
+    this.inferMeal()
     this.refreshData()
+    this.onPendingFavorite() // 首次创建时 pendingJson 可能已有值，而 @Watch 不会因初始同步触发，要手动消费一次
+  }
+
+  private onTabEnter(): void {
+    if (this.curTab === 1) {
+      this.inferMeal()
+    }
+  }
+
+  // 按当前时段推断默认餐次；同一天内不重推，保留用户手选的餐次
+  private inferMeal(): void {
+    const today = RecordService.todayStr()
+    if (this.mealDate === today) {
+      return
+    }
+    this.mealDate = today
+    this.meal = RecordService.mealByHour()
   }
 
   private ctx(): common.UIAbilityContext {
@@ -57,11 +62,15 @@ export struct RecordPage {
     this.meal = fav.meal
     this.pendingItems = fav.items
     this.selected = null
-    promptAction.showToast({ message: `已带入收藏的${fav.meal}（${fav.items.length} 项），确认后入库` })
+    this.getUIContext().getPromptAction().showToast({ message: `已带入收藏的${fav.meal}（${fav.items.length} 项），确认后入库` })
   }
 
   // 整餐入库：逐条写入当前餐次，完成后切回首页
   private savePending(): void {
+    if (!isRealEntry()) { // 预览器不可写入，仅提示
+      this.getUIContext().getPromptAction().showToast({ message: '预览器不支持写入，请在模拟器/真机上操作' })
+      return
+    }
     const today = RecordService.todayStr()
     const now = RecordService.nowTimeStr()
     for (const p of this.pendingItems) {
@@ -74,7 +83,7 @@ export struct RecordPage {
         createTime: now
       })
     }
-    promptAction.showToast({ message: `已记录整餐 ${this.pendingItems.length} 项` })
+    this.getUIContext().getPromptAction().showToast({ message: `已记录整餐 ${this.pendingItems.length} 项` })
     this.pendingItems = []
     this.pendingJson = '' // 清空预填源，同一收藏再次带入时值变化才能触发 @Watch
     AppStorage.setOrCreate('activeTabIndex', 0)
@@ -89,12 +98,21 @@ export struct RecordPage {
   }
 
   private refreshData(): void {
+    if (!isRealEntry()) { // 预览器：用内存 mock
+      this.results = MockData.search(this.keyword, this.category)
+      this.todayIntake = MockData.summary(RecordService.todayStr()).intakeKcal
+      return
+    }
     this.results = FoodService.search(this.ctx(), this.keyword, this.category)
     this.todayIntake = RecordService.getTodaySummary(this.ctx(), RecordService.todayStr()).intakeKcal
   }
 
   // 写入一条当前餐次记录；backHome=true 时切回首页查看汇总
   private save(item: FoodItem, backHome: boolean): void {
+    if (!isRealEntry()) { // 预览器不可写入，仅提示
+      this.getUIContext().getPromptAction().showToast({ message: '预览器不支持写入，请在模拟器/真机上操作' })
+      return
+    }
     RecordService.addRecord(this.ctx(), {
       date: RecordService.todayStr(),
       meal: this.meal,
@@ -103,7 +121,7 @@ export struct RecordPage {
       kcal: item.kcal,
       createTime: RecordService.nowTimeStr()
     })
-    promptAction.showToast({ message: `已记入${this.meal}：${item.name} ${item.kcal} kcal` })
+    this.getUIContext().getPromptAction().showToast({ message: `已记入${this.meal}：${item.name} ${item.kcal} kcal` })
     this.selected = null
     this.refreshData()
     if (backHome) {
@@ -115,11 +133,11 @@ export struct RecordPage {
     Column() {
       // 顶部标题栏（Tab 页无返回键）
       Row() {
-        Text('记录饮食').fontSize(20).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+        Text('记录饮食').fontSize(20).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
         Blank()
         Column({ space: 2 }) {
-          Text('今日已摄入').fontSize(11).fontColor('#8A9099')
-          Text(`${this.todayIntake} kcal`).fontSize(15).fontWeight(FontWeight.Bold).fontColor('#0FA968')
+          Text('今日已摄入').fontSize(11).fontColor($r('app.color.ink_secondary'))
+          Text(`${this.todayIntake} kcal`).fontSize(15).fontWeight(FontWeight.Bold).fontColor($r('app.color.accent'))
         }
         .alignItems(HorizontalAlign.End)
       }
@@ -130,17 +148,17 @@ export struct RecordPage {
         Column({ space: 16 }) {
           // 记录到哪一餐
           Column({ space: 10 }) {
-            Text('记录到哪一餐').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+            Text('记录到哪一餐').fontSize(16).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
             Row({ space: 10 }) {
               ForEach(MEAL_NAMES, (m: string) => {
                 Text(m)
                   .fontSize(14)
-                  .fontColor(this.meal === m ? Color.White : '#5A6472')
+                  .fontColor(this.meal === m ? Color.White : $r('app.color.ink_secondary'))
                   .fontWeight(this.meal === m ? FontWeight.Bold : FontWeight.Normal)
                   .padding({ left: 20, right: 20, top: 9, bottom: 9 })
-                  .backgroundColor(this.meal === m ? '#0FA968' : Color.White)
+                  .backgroundColor(this.meal === m ? $r('app.color.accent') : $r('app.color.surface'))
                   .borderRadius(20)
-                  .border({ width: 1, color: this.meal === m ? '#0FA968' : '#E4E8EE' })
+                  .border({ width: 1, color: this.meal === m ? $r('app.color.accent') : $r('app.color.border') })
                   .layoutWeight(1)
                   .textAlign(TextAlign.Center)
                   .onClick(() => {
@@ -155,42 +173,49 @@ export struct RecordPage {
 
           // 选择食物卡片
           Column({ space: 12 }) {
-            Text('选择食物').fontSize(16).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+            Text('选择食物').fontSize(16).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
               .width('100%')
 
             Row({ space: 8 }) {
-              Text('🔍').fontSize(14)
+              Image($r('app.media.ic_search')).width(16).height(16)
               TextInput({ placeholder: '搜索食物，如 米饭 / 鸡胸肉', text: this.keyword })
                 .backgroundColor(Color.Transparent)
                 .padding(0)
                 .height(36)
                 .onChange((v: string) => {
                   this.keyword = v
-                  this.results = FoodService.search(this.ctx(), v, this.category)
+                  this.refreshData()
                 })
             }
             .width('100%')
             .padding({ left: 12, right: 12 })
             .height(44)
-            .backgroundColor('#F2F4F7')
+            .backgroundColor($r('app.color.surface_alt'))
             .borderRadius(22)
 
             // 分类 chips 横滑
             Scroll() {
               Row({ space: 8 }) {
                 ForEach(CATEGORIES, (c: string) => {
-                  Text(c)
-                    .fontSize(13)
-                    .fontColor(this.category === c ? Color.White : '#5A6472')
-                    .fontWeight(this.category === c ? FontWeight.Bold : FontWeight.Normal)
-                    .padding({ left: 16, right: 16, top: 7, bottom: 7 })
-                    .backgroundColor(this.category === c ? '#1F2430' : Color.White)
-                    .borderRadius(16)
-                    .border({ width: 1, color: this.category === c ? '#1F2430' : '#E4E8EE' })
-                    .onClick(() => {
-                      this.category = c
-                      this.results = FoodService.search(this.ctx(), this.keyword, c)
-                    })
+                  Row({ space: 6 }) {
+                    Image(catPhoto(c))
+                      .width(18)
+                      .height(18)
+                      .borderRadius(9)
+                      .objectFit(ImageFit.Cover)
+                    Text(c)
+                      .fontSize(13)
+                      .fontColor(this.category === c ? Color.White : $r('app.color.ink_secondary'))
+                      .fontWeight(this.category === c ? FontWeight.Bold : FontWeight.Normal)
+                  }
+                  .padding({ left: 10, right: 16, top: 7, bottom: 7 })
+                  .backgroundColor(this.category === c ? $r('app.color.accent') : $r('app.color.surface'))
+                  .borderRadius(16)
+                  .border({ width: 1, color: this.category === c ? $r('app.color.accent') : $r('app.color.border') })
+                  .onClick(() => {
+                    this.category = c
+                    this.refreshData()
+                  })
                 }, (c: string) => c)
               }
             }
@@ -201,29 +226,29 @@ export struct RecordPage {
             // 食物 chips 流式布局
             Flex({ wrap: FlexWrap.Wrap, alignContent: FlexAlign.Start }) {
               ForEach(this.results, (item: FoodItem) => {
-                Row({ space: 6 }) {
-                  Text(catIcon(item.category)).fontSize(14)
-                  Text(item.name).fontSize(13).fontColor('#1F2430')
-                }
-                .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-                .margin({ right: 8, bottom: 8 })
-                .backgroundColor(this.isPicked(item) ? '#E6F6EF' : Color.White)
-                .borderRadius(18)
-                .border({
-                  width: 1,
-                  color: this.isPicked(item) ? '#0FA968' : '#E4E8EE'
-                })
-                .onClick(() => {
-                  this.pendingItems = [] // 手动点选时清除整餐预填
-                  this.pendingJson = ''
-                  this.selected = item
-                })
+                Text(item.name)
+                  .fontSize(13)
+                  .fontColor($r('app.color.ink'))
+                  .padding({ left: 12, right: 12, top: 8, bottom: 8 })
+                  .margin({ right: 8, bottom: 8 })
+                  .backgroundColor(this.isPicked(item) ? $r('app.color.accent_soft') : $r('app.color.surface'))
+                  .borderRadius(18)
+                  .border({
+                    width: 1,
+                    color: this.isPicked(item) ? $r('app.color.accent') : $r('app.color.border')
+                  })
+                  .onClick(() => {
+                    this.pendingItems = [] // 手动点选时清除整餐预填
+                    this.pendingJson = ''
+                    // 再点一次已选中的 chip 取消选中
+                    this.selected = this.selected?.name === item.name ? null : item
+                  })
               }, (item: FoodItem) => `${item.name}_${this.category}`)
             }
             .width('100%')
           }
           .padding(14)
-          .backgroundColor(Color.White)
+          .backgroundColor($r('app.color.surface'))
           .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
           .width('100%')
@@ -233,13 +258,13 @@ export struct RecordPage {
             if (this.pendingItems.length > 0) {
               Text(`整餐待记录：${this.pendingItems.length} 项 · 合计 ${this.pendingItems.map((p: FavoriteMealItem) => p.kcal).reduce((a: number, b: number) => a + b, 0)} kcal · 计入${this.meal}`)
                 .fontSize(13)
-                .fontColor('#5A6472')
+                .fontColor($r('app.color.ink_secondary'))
             } else if (this.selected !== null) {
               Text(`已选：${this.selected.name} · ${this.selected.portion} · ${this.selected.kcal} kcal`)
                 .fontSize(13)
-                .fontColor('#5A6472')
+                .fontColor($r('app.color.ink_secondary'))
             } else {
-              Text('先在上方点选一个食物').fontSize(13).fontColor('#9AA1AA')
+              Text('先在上方点选一个食物').fontSize(13).fontColor($r('app.color.ink_tertiary'))
             }
             if (this.pendingItems.length > 0) {
               Button(`记录整餐（${this.pendingItems.length} 项）`)
@@ -248,7 +273,7 @@ export struct RecordPage {
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(Color.White)
-                .backgroundColor('#0FA968')
+                .backgroundColor($r('app.color.accent'))
                 .onClick(() => this.savePending())
             } else {
               Button(this.selected === null ? '记录本次进食' : `记入${this.meal} +${this.selected.kcal} kcal`)
@@ -257,7 +282,7 @@ export struct RecordPage {
                 .fontSize(15)
                 .fontWeight(FontWeight.Bold)
                 .fontColor(Color.White)
-                .backgroundColor(this.selected !== null ? '#0FA968' : '#B8E6D3')
+                .backgroundColor(this.selected !== null ? $r('app.color.accent') : $r('app.color.cta_disabled'))
                 .enabled(this.selected !== null)
                 .onClick(() => {
                   if (this.selected !== null) {
@@ -277,6 +302,6 @@ export struct RecordPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F6F7F9')
+    .backgroundColor($r('app.color.bg_page'))
   }
 }

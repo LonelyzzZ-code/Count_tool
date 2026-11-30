@@ -1,0 +1,5 @@
+# 本地跑接口测试用（server/test_main.py）；线上部署只需要 requirements.txt
+# 用法：cd server && pip install -r requirements-dev.txt && python3 -m pytest -q
+-r requirements.txt
+pytest==7.4.4
+httpx==0.28.1

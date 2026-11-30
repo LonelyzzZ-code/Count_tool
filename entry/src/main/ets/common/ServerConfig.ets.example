@@ -1,0 +1,3 @@
+// 服务器配置模板 —— 拷贝为同目录 ServerConfig.ets 并填入你的后端地址：
+//   cp entry/src/main/ets/common/ServerConfig.ets.example entry/src/main/ets/common/ServerConfig.ets
+export const BASE_URL = 'http://<SERVER_IP>'

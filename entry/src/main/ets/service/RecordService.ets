@@ -155,4 +155,10 @@ export class RecordService {
     const minute = `${d.getMinutes()}`.padStart(2, '0')
     return `${hour}:${minute}`
   }
+
+  // 按当前时段推断餐次（一键记录与记录页默认餐次共用）：<10 早餐，10~15 午餐，15~21 晚餐，其余加餐
+  static mealByHour(): string {
+    const h = new Date().getHours()
+    return h < 10 ? '早餐' : (h < 15 ? '午餐' : (h < 21 ? '晚餐' : '加餐'))
+  }
 }

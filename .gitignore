@@ -24,4 +24,12 @@
 # Python 后端
 server/.venv/
 __pycache__/
+.pytest_cache/
 .env
+# 用户表（SQLite，含密码哈希）
+server/data/
+# 服务器地址（含真实 IP，不入库；模板见同目录 ServerConfig.ets.example）
+entry/src/main/ets/common/ServerConfig.ets
+
+# ZCode 会话数据
+.zcode/

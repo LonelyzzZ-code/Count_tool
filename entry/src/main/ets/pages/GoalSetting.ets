@@ -1,9 +1,10 @@
-// 目标设置页 —— 全局 Tab 页（原型 F2）：橙渐变当前目标卡 / ±步进 / 档位快捷 chips / 恢复默认+保存
+// 目标设置页 —— 全局 Tab 页（原型 F2）：深色当前目标卡 / ±步进 / 档位快捷 chips / 恢复默认+保存
 import { common } from '@kit.AbilityKit'
 import { GoalService, DEFAULT_GOAL } from '../service/GoalService'
 import { RecordService } from '../service/RecordService'
 import { DailySummary } from '../model/Models'
-import { promptAction } from '@kit.ArkUI'
+import { MockData } from '../common/MockData'
+import { isRealEntry } from '../common/EntryFlag'
 
 const STEPS: number[] = [1200, 1400, 1650, 1800, 2000, 2200]
 const MIN_GOAL = 800
@@ -19,6 +20,11 @@ export struct GoalSetting {
   @StorageLink('recordVersion') @Watch('onDataChange') recordVersion: number = 0
 
   aboutToAppear(): void {
+    if (!isRealEntry()) { // 预览器：用内存 mock
+      this.goalInput = `${MockData.goal()}`
+      this.summary = MockData.summary(RecordService.todayStr())
+      return
+    }
     this.goalInput = `${GoalService.get(this.ctx())}`
     this.summary = RecordService.getTodaySummary(this.ctx(), RecordService.todayStr())
   }
@@ -28,6 +34,10 @@ export struct GoalSetting {
   }
 
   private onDataChange(): void {
+    if (!isRealEntry()) { // 预览器：用内存 mock
+      this.summary = MockData.summary(RecordService.todayStr())
+      return
+    }
     this.summary = RecordService.getTodaySummary(this.ctx(), RecordService.todayStr())
   }
 
@@ -51,51 +61,52 @@ export struct GoalSetting {
     this.hint = ''
   }
 
-  private save(backAfterSave: boolean): void {
+  private save(): void {
+    if (!isRealEntry()) { // 预览器不可写入，仅提示
+      this.getUIContext().getPromptAction().showToast({ message: '预览器不支持写入，请在模拟器/真机上操作' })
+      return
+    }
     const v = this.current()
     if (v < MIN_GOAL || v > MAX_GOAL) {
       this.hint = `请输入 ${MIN_GOAL} ~ ${MAX_GOAL} 之间的数值`
       return
     }
     GoalService.set(this.ctx(), v)
-    promptAction.showToast({ message: `目标已保存：${v} kcal` })
-    if (backAfterSave) {
-      AppStorage.setOrCreate('activeTabIndex', 0) // 切回首页查看剩余额度
-    }
+    this.getUIContext().getPromptAction().showToast({ message: `目标已保存：${v} kcal` })
   }
 
-  // 顶部橙渐变卡片：当前目标 + 今日摄入/剩余
+  // 顶部卡片：当前目标 + 今日摄入/剩余
   @Builder
   GoalCard() {
     Column({ space: 10 }) {
-      Text('当前每日热量目标').fontSize(13).fontColor('#FFF3DC')
+      Text('当前每日热量目标').fontSize(13).fontColor($r('app.color.on_dark_muted'))
       Row({ space: 6 }) {
         Text(this.goalInput === '0' ? '--' : this.goalInput)
-          .fontSize(40).fontWeight(FontWeight.Bold).fontColor(Color.White)
-        Text('kcal').fontSize(15).fontColor('#FFF3DC').margin({ bottom: 8 })
+          .fontSize(40).fontWeight(FontWeight.Bold).fontColor($r('app.color.on_dark'))
+        Text('kcal').fontSize(15).fontColor($r('app.color.on_dark_muted')).margin({ bottom: 8 })
       }
       .alignItems(VerticalAlign.Bottom)
       .width('100%')
 
       if (this.summary !== null) {
         Text(`今日已摄入 ${this.summary.intakeKcal} kcal，剩余 ${this.summary.remainKcal} kcal`)
-          .fontSize(13).fontColor(Color.White)
+          .fontSize(13).fontColor($r('app.color.on_dark'))
       }
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
     .padding(20)
     .borderRadius(20)
-    .linearGradient({ angle: 135, colors: [['#FFB13B', 0.0], ['#F78E1E', 1.0]] })
+    .backgroundColor($r('app.color.ink'))
   }
 
   build() {
     Column() {
       // 顶部标题栏（Tab 页无返回键）
       Row() {
-        Text('目标设置').fontSize(20).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+        Text('目标设置').fontSize(20).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
         Blank()
-        Text('每日热量目标').fontSize(12).fontColor('#9AA1AA')
+        Text('每日热量目标').fontSize(12).fontColor($r('app.color.ink_tertiary'))
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 8 })
@@ -106,45 +117,49 @@ export struct GoalSetting {
 
           Column({ space: 14 }) {
             Text('输入每日热量摄入目标')
-              .fontSize(16).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+              .fontSize(16).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
               .width('100%')
-            Text('建议每日不低于 1200 kcal，过低不利于健康。')
-              .fontSize(12).fontColor('#9AA1AA')
+            Text(`可设 ${MIN_GOAL} ~ ${MAX_GOAL} kcal；建议不低于 1200 kcal，过低不利于健康。`)
+              .fontSize(12).fontColor($r('app.color.ink_tertiary'))
               .width('100%')
 
             // 步进器：− / 输入 / ＋
             Row({ space: 12 }) {
-              Text('−')
-                .fontSize(22).fontColor('#5A6472')
-                .width(52).height(52).textAlign(TextAlign.Center)
-                .backgroundColor('#F2F4F7').borderRadius(14)
-                .onClick(() => this.step(-STEP_SIZE))
+              Row() {
+                Image($r('app.media.ic_minus')).width(20).height(20)
+              }
+              .justifyContent(FlexAlign.Center)
+              .width(52).height(52)
+              .backgroundColor($r('app.color.surface_alt')).borderRadius(14)
+              .onClick(() => this.step(-STEP_SIZE))
 
               TextInput({ text: this.goalInput })
                 .type(InputType.Number)
                 .textAlign(TextAlign.Center)
                 .fontSize(20)
                 .fontWeight(FontWeight.Bold)
-                .fontColor('#1F2430')
+                .fontColor($r('app.color.ink'))
                 .height(52)
                 .layoutWeight(1)
-                .backgroundColor('#FFFBF0')
+                .backgroundColor($r('app.color.surface_alt'))
                 .borderRadius(14)
-                .border({ width: 1.5, color: '#F5A623' })
+                .border({ width: 1.5, color: $r('app.color.accent') })
                 .onChange((v: string) => {
                   this.goalInput = v
                   this.hint = ''
                 })
 
-              Text('＋')
-                .fontSize(22).fontColor('#5A6472')
-                .width(52).height(52).textAlign(TextAlign.Center)
-                .backgroundColor('#F2F4F7').borderRadius(14)
-                .onClick(() => this.step(STEP_SIZE))
+              Row() {
+                Image($r('app.media.ic_plus')).width(20).height(20)
+              }
+              .justifyContent(FlexAlign.Center)
+              .width(52).height(52)
+              .backgroundColor($r('app.color.surface_alt')).borderRadius(14)
+              .onClick(() => this.step(STEP_SIZE))
             }
             .width('100%')
 
-            Text('单位：kcal / 天').fontSize(12).fontColor('#9AA1AA')
+            Text('单位：kcal / 天').fontSize(12).fontColor($r('app.color.ink_tertiary'))
               .width('100%').textAlign(TextAlign.Center)
 
             // 快捷档位
@@ -152,64 +167,64 @@ export struct GoalSetting {
               ForEach(STEPS, (s: number) => {
                 Text(`${s}`)
                   .fontSize(13)
-                  .fontColor(this.current() === s ? Color.White : '#5A6472')
+                  .fontColor(this.current() === s ? Color.White : $r('app.color.ink_secondary'))
                   .fontWeight(this.current() === s ? FontWeight.Bold : FontWeight.Normal)
                   .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-                  .backgroundColor(this.current() === s ? '#1F2430' : Color.White)
+                  .backgroundColor(this.current() === s ? $r('app.color.accent') : $r('app.color.surface'))
                   .borderRadius(12)
-                  .border({ width: 1, color: this.current() === s ? '#1F2430' : '#E4E8EE' })
+                  .border({ width: 1, color: this.current() === s ? $r('app.color.accent') : $r('app.color.border') })
                   .layoutWeight(1)
                   .textAlign(TextAlign.Center)
                   .onClick(() => this.setGoal(s))
-              }, (s: string) => s)
+              }, (s: number) => `${s}`)
             }
             .width('100%')
 
             // 换算提示
             Text(`按 ${this.goalInput} kcal 计算，今日已摄入 ${this.summary?.intakeKcal ?? 0} kcal，还可摄入 ${Math.max(0, this.current() - (this.summary?.intakeKcal ?? 0))} kcal。`)
               .fontSize(13)
-              .fontColor('#5A6472')
+              .fontColor($r('app.color.ink_secondary'))
               .padding(12)
-              .backgroundColor('#F6F7F9')
+              .backgroundColor($r('app.color.surface_alt'))
               .borderRadius(12)
               .width('100%')
 
             if (this.hint !== '') {
-              Text(this.hint).fontSize(12).fontColor('#E5484D').width('100%')
+              Text(this.hint).fontSize(12).fontColor($r('app.color.danger')).width('100%')
             }
 
             // 恢复默认 + 保存
             Row({ space: 12 }) {
               Button('恢复默认')
                 .layoutWeight(1).height(44)
-                .fontSize(15).fontColor('#5A6472')
-                .backgroundColor(Color.White)
+                .fontSize(15).fontColor($r('app.color.ink_secondary'))
+                .backgroundColor($r('app.color.surface'))
                 .borderRadius(22)
-                .border({ width: 1, color: '#E4E8EE' })
+                .border({ width: 1, color: $r('app.color.border') })
                 .onClick(() => this.setGoal(DEFAULT_GOAL))
 
               Button('保存目标')
                 .layoutWeight(1).height(44)
                 .fontSize(15).fontWeight(FontWeight.Bold).fontColor(Color.White)
-                .backgroundColor('#F5A623')
+                .backgroundColor($r('app.color.accent'))
                 .borderRadius(22)
-                .onClick(() => this.save(false))
+                .onClick(() => this.save())
             }
             .width('100%')
           }
           .padding(16)
-          .backgroundColor(Color.White)
+          .backgroundColor($r('app.color.surface'))
           .borderRadius(16)
           .alignItems(HorizontalAlign.Start)
           .width('100%')
 
-          // 返回首页
-          Button('返回首页查看剩余额度 →')
+          // 返回首页：只切 Tab，不保存输入框里的值（要保存请点上面的"保存目标"）
+          Button('返回首页查看剩余额度')
             .width('100%').height(48)
             .fontSize(15).fontWeight(FontWeight.Bold).fontColor(Color.White)
-            .backgroundColor('#1F2430')
+            .backgroundColor($r('app.color.accent'))
             .borderRadius(24)
-            .onClick(() => this.save(true))
+            .onClick(() => AppStorage.setOrCreate('activeTabIndex', 0))
         }
         .padding({ left: 16, right: 16, top: 12, bottom: 24 })
       }
@@ -220,6 +235,6 @@ export struct GoalSetting {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor('#F6F7F9')
+    .backgroundColor($r('app.color.bg_page'))
   }
 }

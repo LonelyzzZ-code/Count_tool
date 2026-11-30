@@ -1,0 +1,87 @@
+Count_tool 环境依赖清单（Require.txt）
+======================================
+
+说明项目跑起来需要哪些软件与依赖（不含业务代码本身）。版本号为本机实际验证过的版本。
+
+
+一、App 端（HarmonyOS / ArkTS）
+------------------------------
+
+1. DevEco Studio 26.0.0（DS-261.23567.138.36.2600821）
+   安装后即自带下面这套工具链，都在 /Applications/DevEco-Studio.app/Contents/ 下，无需单独安装：
+
+   - Node.js        v24.14.1      tools/node                 （hvigor 构建的运行环境）
+   - hvigor         6.26.4        tools/hvigor               （构建工具，@ohos/hvigor）
+   - ohpm           26.0.0.630    tools/ohpm                 （包管理器，装 hypium 等包）
+   - HarmonyOS SDK  26.0.0        sdk/default                （API 26，build 26.0.0.105）
+   - hdc            随 SDK        sdk/default/openharmony/toolchains/hdc（连接设备、看设备 API 级别）
+
+2. 工程配置里声明的版本
+   - hvigor/hvigor-config.json5 ：modelVersion 26.0.0
+   - build-profile.json5        ：targetSdkVersion 26.0.0，compatibleSdkVersion 6.1.1(24)
+
+3. ohpm 包（DevEco 同步工程时自动装到 oh_modules/，版本由 oh-package-lock.json5 锁定）
+   - @ohos/hypium 1.0.25    单元测试框架，仅测试用
+   - @ohos/hamock 1.0.0     单元测试 mock，仅测试用
+   App 运行时不依赖任何第三方包。
+
+4. 设备要求
+   - HarmonyOS API 24 及以上（系统版本 6.1.1 及以上），phone / tablet
+   - 查看设备 API 级别：hdc shell param get const.ohos.apiversion
+
+
+二、后端（Python / FastAPI）
+----------------------------
+
+1. Python 3.12（本机 3.12.7，服务器 3.12.3），建议用 venv
+   python3 -m venv .venv && source .venv/bin/activate
+
+2. 运行依赖（server/requirements.txt，已锁版本）
+   - fastapi 0.165.0
+   - uvicorn[standard] 0.54.0
+   - langchain-openai 1.8.5
+   - python-dotenv 1.2.4
+   - PyJWT 2.15.1
+   安装：pip install -r server/requirements.txt
+
+3. 测试依赖（server/requirements-dev.txt，只在本地跑测试时需要，服务器不用装）
+   - pytest 7.4.4
+   - httpx 0.28.1
+   安装：pip install -r server/requirements-dev.txt
+
+4. 服务器组件（只有部署时需要）
+   - nginx    ：80 端口反向代理到 127.0.0.1:8000，参考 server/nginx.conf.example
+   - systemd  ：count-tool-ai.service，见 server/count-tool-ai.service
+   - OpenSSL  ：生成 JWT 签名密钥（openssl rand -hex 32）
+
+
+三、外部服务
+------------
+
+- 智谱开放平台 GLM-4-Flash（https://open.bigmodel.cn）：需要在 server/.env 里填 ZHIPU_API_KEY
+
+
+四、需要自己创建的配置文件（含私密信息，不入库）
+------------------------------------------------
+
+- server/.env        后端环境变量，模板见 server/.env.example
+      ZHIPU_API_KEY   智谱 API Key（必填）
+      JWT_SECRET      JWT 签名密钥，openssl rand -hex 32 生成，至少 32 个字符，否则服务拒绝启动（必填）
+      ENABLE_DOCS     设为 1 才打开 /docs 接口文档，公网部署保持关闭（可选）
+
+- entry/src/main/ets/common/ServerConfig.ets   后端地址 BASE_URL，模板见同目录 ServerConfig.ets.example
+
+- local.properties                             DevEco 自动生成的本机 SDK 路径
+
+
+五、常用命令
+------------
+
+- 编译 App（macOS 命令行）
+      DEVECO_SDK_HOME=/Applications/DevEco-Studio.app/Contents/sdk \
+      /Applications/DevEco-Studio.app/Contents/tools/node/bin/node \
+      /Applications/DevEco-Studio.app/Contents/tools/hvigor/bin/hvigorw.js \
+      assembleHap --mode module -p product=default --no-daemon --no-incremental
+
+- 启动后端     cd server && uvicorn main:app --host 0.0.0.0 --port 8000
+- 后端测试     cd server && python3 -m pytest -q

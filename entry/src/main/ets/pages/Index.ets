@@ -1,39 +1,28 @@
-// 首页 Demo —— 布局复刻立项书原型图；数据位已接入数据层
+// 首页 —— 布局复刻立项书原型图；数据取自数据层（预览器走 MockData），并承载全局底部 Tabs
 import { common } from '@kit.AbilityKit'
 import { RecordPage } from './Record'
 import { GoalSetting } from './GoalSetting'
 import { History } from './History'
 import { FoodQuery } from './FoodQuery'
 import { Logger } from '../common/Logger'
+import { catPhoto } from '../common/FoodVisuals'
+import { MockData } from '../common/MockData'
+import { isRealEntry } from '../common/EntryFlag'
 import { RecordService } from '../service/RecordService'
 import { FavoriteService } from '../service/FavoriteService'
 import { FoodService } from '../service/FoodService'
+import { AiAssistant } from '../components/AiAssistant'
 import { FoodRecord, FoodItem, FavoriteMeal, FavoriteMealItem } from '../model/Models'
-import { promptAction } from '@kit.ArkUI'
 
 const QUICK_FALLBACK: string[] = ['米饭', '鸡蛋(水煮)', '鸡胸肉', '豆浆', '香蕉', '酸奶']
 
-// 分类 → emoji 图标（常吃收藏卡用）
-function catIcon(category: string): string {
-  switch (category) {
-    case '主食': return '🍚'
-    case '荤菜': return '🥩'
-    case '素菜': return '🥬'
-    case '蛋奶': return '🥚'
-    case '饮品': return '🥤'
-    case '水果': return '🍎'
-    case '零食': return '🍪'
-    case '汤锅': return '🍲'
-    default: return '🍽️'
-  }
-}
-
 interface MealItem {
+  id?: number // 记录主键：同餐吃两份同名食物时 name 不唯一，ForEach 的 key 必须用它
   name: string
   portion: string // 如：1 杯
   time: string // 如：08:12
   kcal: string
-  icon: string
+  category: string // 用于取分类缩略图，未知分类回退餐盘图
 }
 
 interface MealGroup {
@@ -46,7 +35,7 @@ interface MealGroup {
 @Entry
 @Component
 struct Index {
-  // ---- 数据位（留空）：后续由 AppStorage / Preferences 填充 ----
+  // ---- 展示数据：由 loadData() 从数据层填充 ----
   @State dateText: string = '' // 日期，如：10月8日 周四
   @State goalKcal: string = '--' // 每日目标
   @State remainKcal: string = '--' // 今日剩余热量
@@ -61,7 +50,6 @@ struct Index {
   @StorageLink('activeTabIndex') activeTab: number = 0
   // 数据变更通知：Service 写入后 bump，此处 @Watch 触发重新加载（录入返回后自动刷新）
   @StorageLink('recordVersion') @Watch('onDataChange') recordVersion: number = 0
-  private pathStack: NavPathStack = new NavPathStack()
   // 页面编码表：跳转目标页从 1 开始的自然数序列，顺序与全局 Tab 序一致
   private pageCodes: string[] = ['Record', 'GoalSetting', 'FoodQuery', 'History']
 
@@ -78,22 +66,37 @@ struct Index {
     this.activeTab = tabRoutes.indexOf(route) + 1
   }
 
-  private tabIcons: string[] = ['🏠', '✏️', '🎯', '🔍', '📅']
+  // Tab 图标 SVG 双版本（线条图标不吃 fillColor，选中/未选中各一套）
+  private tabIconsOn: Resource[] = [
+    $r('app.media.tab_home_on'), $r('app.media.tab_record_on'), $r('app.media.tab_goal_on'),
+    $r('app.media.tab_query_on'), $r('app.media.tab_history_on')
+  ]
+  private tabIconsOff: Resource[] = [
+    $r('app.media.tab_home_off'), $r('app.media.tab_record_off'), $r('app.media.tab_goal_off'),
+    $r('app.media.tab_query_off'), $r('app.media.tab_history_off')
+  ]
   private tabNames: string[] = ['首页', '记录', '目标', '查询', '历史']
 
   aboutToAppear(): void {
-    // 日期取系统时间，格式如：10月8日 周四
-    const d = new Date()
-    const weekNames: string[] = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
-    this.dateText = `${d.getMonth() + 1}月${d.getDate()}日 ${weekNames[d.getDay()]}`
+    this.loadData()
+  }
+
+  // 回到前台时重载：App 常驻跨天后，日期标题和"今日"数据要跟着换到新的一天
+  onPageShow(): void {
     this.loadData()
   }
 
   // 从数据层加载目标/汇总/今日明细，填充 UI 数据位
   private loadData(): void {
-    const context = this.getUIContext().getHostContext() as common.UIAbilityContext
+    // 日期取系统时间，格式如：10月8日 周四
+    const d = new Date()
+    const weekNames: string[] = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+    this.dateText = `${d.getMonth() + 1}月${d.getDate()}日 ${weekNames[d.getDay()]}`
+    const host = this.getUIContext().getHostContext()
+    const isPreview = !isRealEntry() // 预览器走 FakeUIAbility（空生命周期），用内存 mock
+    const context = host as common.UIAbilityContext
     const today = RecordService.todayStr()
-    const summary = RecordService.getTodaySummary(context, today)
+    const summary = isPreview ? MockData.summary(today) : RecordService.getTodaySummary(context, today)
     this.goalKcal = `${summary.goalKcal}`
     this.intakeKcal = `${summary.intakeKcal}`
     this.remainKcal = `${summary.remainKcal}`
@@ -102,7 +105,8 @@ struct Index {
       ? Math.min(100, Math.round(summary.intakeKcal * 100 / summary.goalKcal)) : 0
 
     // 明细分组为首页卡片结构（含加餐）
-    const records: FoodRecord[] = RecordService.getByDate(context, today)
+    const records: FoodRecord[] = isPreview ? MockData.todayRecords() : RecordService.getByDate(context, today)
+    const allFoods: FoodItem[] = isPreview ? MockData.foods() : FoodService.getAll(context)
     const mealNames: string[] = ['早餐', '午餐', '晚餐', '加餐']
     const groups: MealGroup[] = []
     for (let i = 0; i < mealNames.length; i++) {
@@ -113,12 +117,14 @@ struct Index {
       for (let j = 0; j < records.length; j++) {
         const r = records[j]
         if (r.meal === name) {
+          const hit = allFoods.find((f: FoodItem) => f.name === r.foodName)
           items.push({
+            id: r.id,
             name: r.foodName,
             portion: r.portion,
             time: r.createTime,
             kcal: `${r.kcal}`,
-            icon: '🍽️'
+            category: hit ? hit.category : ''
           })
           groupRecords.push(r)
           total += r.kcal
@@ -129,25 +135,24 @@ struct Index {
       }
     }
     this.meals = groups
-    this.favorites = FavoriteService.get(context)
-    this.loadQuickFavorites(context)
+    this.favorites = isPreview ? MockData.favorites() : FavoriteService.get(context)
+    const recent = isPreview ? MockData.records() : RecordService.getRecent7Days(context, today)
+    this.loadQuickFavorites(recent, allFoods)
   }
 
   // 常吃收藏 = 近 7 天记录按食物名去重的前 8 个；不足时用内置常见组合补齐
-  private loadQuickFavorites(context: common.UIAbilityContext): void {
-    const recent = RecordService.getRecent7Days(context, RecordService.todayStr())
+  private loadQuickFavorites(recent: FoodRecord[], all: FoodItem[]): void {
     const names: string[] = []
     for (const r of recent) {
       if (!names.includes(r.foodName)) {
         names.push(r.foodName)
       }
     }
-    const all = FoodService.getAll(context)
     const quick: FoodItem[] = []
     for (const n of names) {
       const hit = all.find((f: FoodItem) => f.name === n)
       if (hit) {
-        quick.push(hit)
+        quick.push(hit)  
       }
     }
     for (const n of QUICK_FALLBACK) {
@@ -164,9 +169,12 @@ struct Index {
 
   // 常吃卡点击：按当前时段推断餐次直接入库（addRecord 内部 bump，页面自动刷新）
   private quickAddFood(item: FoodItem): void {
+    if (!isRealEntry()) { // 预览器不可写入，仅提示
+      this.getUIContext().getPromptAction().showToast({ message: '预览器不支持写入，请在模拟器/真机上操作' })
+      return
+    }
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext
-    const h = new Date().getHours()
-    const meal = h < 10 ? '早餐' : (h < 15 ? '午餐' : (h < 21 ? '晚餐' : '加餐'))
+    const meal = RecordService.mealByHour()
     RecordService.addRecord(context, {
       date: RecordService.todayStr(),
       meal: meal,
@@ -175,7 +183,7 @@ struct Index {
       kcal: item.kcal,
       createTime: RecordService.nowTimeStr()
     })
-    promptAction.showToast({ message: `已记入今日${meal}：${item.name} ${item.kcal} kcal` })
+    this.getUIContext().getPromptAction().showToast({ message: `已记入今日${meal}：${item.name} ${item.kcal} kcal` })
   }
 
   private onDataChange(): void {
@@ -184,6 +192,10 @@ struct Index {
 
   // 收藏今日某一餐（取整餐明细快照，同餐重复收藏即覆盖）
   private favMeal(group: MealGroup): void {
+    if (!isRealEntry()) { // 预览器不可写入，仅提示
+      this.getUIContext().getPromptAction().showToast({ message: '预览器不支持写入，请在模拟器/真机上操作' })
+      return
+    }
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext
     const today = RecordService.todayStr()
     let sum = 0
@@ -199,11 +211,35 @@ struct Index {
       savedAt: `${today.slice(5)} ${RecordService.nowTimeStr()}`,
       items: items
     })
-    promptAction.showToast({ message: `已收藏今日${group.meal}（${items.length} 项）` })
+    this.getUIContext().getPromptAction().showToast({ message: `已收藏今日${group.meal}（${items.length} 项）` })
   }
 
-  // 删除一条收藏
-  private removeFavorite(key: string): void {
+  // 删除一条收藏：先弹确认（删了就找不回来）
+  private removeFavorite(f: FavoriteMeal): void {
+    if (!isRealEntry()) { // 预览器不可写入，仅提示
+      this.getUIContext().getPromptAction().showToast({ message: '预览器不支持写入，请在模拟器/真机上操作' })
+      return
+    }
+    const dialog: AlertDialogParamWithButtons = {
+      message: `删除收藏的${f.meal}（${f.savedAt}）？`,
+      autoCancel: true,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: $r('app.color.danger'),
+        action: () => {
+          this.doRemoveFavorite(f.key)
+        }
+      }
+    }
+    this.getUIContext().showAlertDialog(dialog)
+  }
+
+  private doRemoveFavorite(key: string): void {
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext
     FavoriteService.remove(context, key)
     if (this.favSelectedKey === key) {
@@ -217,6 +253,7 @@ struct Index {
     if (!hit) {
       return
     }
+    AppStorage.setOrCreate('pendingFavorite', '') // 先清空：同值写入不触发 @Watch，上次预填若没被消费掉，这里必须构成"变化"
     AppStorage.setOrCreate('pendingFavorite', JSON.stringify(hit))
     AppStorage.setOrCreate('activeTabIndex', 1) // 跳到记录 Tab
   }
@@ -225,49 +262,47 @@ struct Index {
   Header() {
     Row() {
       Column({ space: 4 }) {
-        Text(this.dateText).fontSize(14).fontColor('#8A9099')
+        Text(this.dateText).fontSize(14).fontColor($r('app.color.ink_secondary'))
         Text('今天也要好好记录')
           .fontSize(24)
           .fontWeight(FontWeight.Bold)
-          .fontColor('#1F2430')
+          .fontColor($r('app.color.ink'))
       }
       .alignItems(HorizontalAlign.Start)
 
       Blank()
 
-      Text('🥗')
-        .fontSize(22)
+      Image($r('app.media.photo_apple'))
         .width(44)
         .height(44)
-        .textAlign(TextAlign.Center)
-        .backgroundColor('#DFF3E9')
         .borderRadius(22)
+        .objectFit(ImageFit.Cover)
     }
     .width('100%')
-    .padding({ top: 16, bottom: 4 })
+    .padding({ top: 6, bottom: 2 })
   }
 
   @Builder
   SummaryCard() {
     Column() {
       Row() {
-        Text('今日剩余热量').fontSize(14).fontColor('#E8FBF2')
+        Text('今日剩余热量').fontSize(14).fontColor($r('app.color.on_dark_muted'))
 
         Blank()
 
         Column({ space: 2 }) {
-          Text('每日目标').fontSize(14).fontColor('#D2F2E4')
+          Text('每日目标').fontSize(14).fontColor($r('app.color.on_dark_muted'))
           Row({ space: 4 }) {
             Text(this.goalKcal)
               .fontSize(20)
               .fontWeight(FontWeight.Bold)
-              .fontColor(Color.White)
-            Text('kcal').fontSize(13).fontColor('#D2F2E4')
+              .fontColor($r('app.color.on_dark'))
+            Text('kcal').fontSize(13).fontColor($r('app.color.on_dark_muted'))
           }
           Text('修改目标')
             .fontSize(14)
-            .fontColor('#D2F2E4')
-            .decoration({ type: TextDecorationType.Underline, color: Color.White })
+            .fontColor($r('app.color.on_dark_muted'))
+            .decoration({ type: TextDecorationType.Underline, color: $r('app.color.on_dark') })
             .onClick(() => {
               this.goto('GoalSetting')
             })
@@ -280,50 +315,47 @@ struct Index {
         Text(this.remainKcal)
           .fontSize(34)
           .fontWeight(FontWeight.Bold)
-          .fontColor(Color.White)
+          .fontColor($r('app.color.on_dark'))
         Text('kcal')
           .fontSize(14)
-          .fontColor('#E8FBF2')
+          .fontColor($r('app.color.on_dark_muted'))
           .margin({ bottom: 6 })
       }
       .width('100%')
       .alignItems(VerticalAlign.Bottom)
       .margin({ top: 2 })
 
-      // 进度条：数据接入后由 percent 控制白色填充宽度
+      // 进度条：数据接入后由 percent 控制填充宽度
       Row() {
         Row()
           .width(this.percent + '%')
           .height('100%')
-          .backgroundColor(Color.White)
+          .backgroundColor($r('app.color.on_dark'))
           .borderRadius(3)
       }
       .width('100%')
       .height(5)
-      .backgroundColor('rgba(255,255,255,0.35)')
+      .backgroundColor($r('app.color.track_on_dark'))
       .borderRadius(3)
       .margin({ top: 8 })
 
       Row() {
         Text(`已摄入 ${this.intakeKcal} kcal`)
           .fontSize(13)
-          .fontColor(Color.White)
+          .fontColor($r('app.color.on_dark'))
         Blank()
         Text(this.percent > 0 ? `${this.percent}%` : '--%')
           .fontSize(13)
-          .fontColor(Color.White)
+          .fontColor($r('app.color.on_dark'))
       }
       .width('100%')
       .margin({ top: 4 })
     }
     .width('100%')
-    .padding({ left: 18, right: 18, top: 10, bottom: 10 })
+    .padding({ left: 18, right: 18, top: 8, bottom: 8 })
     .borderRadius(20)
-    .linearGradient({
-      angle: 135,
-      colors: [['#3AC293', 0.0], ['#0B9B6C', 1.0]]
-    })
-    .margin({ top: 16 })
+    .backgroundColor($r('app.color.ink'))
+    .margin({ top: 10 })
   }
 
   @Builder
@@ -332,29 +364,35 @@ struct Index {
       Text('今日饮食记录')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
-        .fontColor('#1F2430')
+        .fontColor($r('app.color.ink'))
       Blank()
-      // TODO: 阶段三已接通，见下方 onClick
-      Text('去记录').fontSize(14).fontColor('#0FA968')
+      Text('去记录').fontSize(14).fontColor($r('app.color.accent'))
         .onClick(() => {
           this.goto('Record')
         })
     }
     .width('100%')
-    .margin({ top: 20, bottom: 12 })
+    .margin({ top: 8, bottom: 4 })
 
     if (this.meals.length === 0) {
-      // 数据留空占位
-      Text('暂无饮食记录')
-        .width('100%')
-        .textAlign(TextAlign.Center)
-        .padding({ top: 48, bottom: 48 })
-        .backgroundColor(Color.White)
-        .borderRadius(16)
-        .fontSize(14)
-        .fontColor('#A9B0BA')
+      // 无记录时的空态
+      Column({ space: 10 }) {
+        Image($r('app.media.photo_plate'))
+          .width(64)
+          .height(64)
+          .borderRadius(32)
+          .objectFit(ImageFit.Cover)
+        Text('暂无饮食记录')
+          .fontSize(14)
+          .fontColor($r('app.color.ink_tertiary'))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Center)
+      .padding({ top: 32, bottom: 32 })
+      .backgroundColor($r('app.color.surface'))
+      .borderRadius(16)
     } else {
-      List({ space: 12 }) {
+      List({ space: 6 }) {
         ForEach(this.meals, (group: MealGroup) => {
           ListItem() {
             Column() {
@@ -362,32 +400,31 @@ struct Index {
                 Text(group.meal)
                   .fontSize(15)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor('#1F2430')
+                  .fontColor($r('app.color.ink'))
                 Blank()
-                Text(group.total).fontSize(13).fontColor('#9AA1AA')
+                Text(group.total).fontSize(13).fontColor($r('app.color.ink_tertiary'))
                 // 收藏这一餐：整餐明细快照入收藏夹
-                Text('⭐')
-                  .fontSize(15)
+                Image($r('app.media.ic_star'))
+                  .width(16)
+                  .height(16)
                   .margin({ left: 10 })
                   .onClick(() => this.favMeal(group))
               }
               .width('100%')
-              .padding({ left: 14, right: 14, top: 12, bottom: 4 })
+              .padding({ left: 14, right: 14, top: 6, bottom: 2 })
 
               ForEach(group.items, (item: MealItem) => {
                 Row({ space: 10 }) {
-                  Text(item.icon)
-                    .fontSize(20)
+                  Image(catPhoto(item.category))
                     .width(38)
                     .height(38)
-                    .textAlign(TextAlign.Center)
-                    .backgroundColor('#F4F6F8')
                     .borderRadius(19)
+                    .objectFit(ImageFit.Cover)
                   Column({ space: 2 }) {
-                    Text(item.name).fontSize(15).fontColor('#1F2430')
+                    Text(item.name).fontSize(15).fontColor($r('app.color.ink'))
                     Text(`${item.portion} · ${item.time}`)
                       .fontSize(12)
-                      .fontColor('#9AA1AA')
+                      .fontColor($r('app.color.ink_tertiary'))
                   }
                   .alignItems(HorizontalAlign.Start)
 
@@ -396,14 +433,14 @@ struct Index {
                   Text(item.kcal)
                     .fontSize(15)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor('#1F2430')
+                    .fontColor($r('app.color.ink'))
                 }
                 .width('100%')
-                .padding({ left: 14, right: 14, top: 10, bottom: 10 })
-              }, (item: MealItem) => item.name)
+                .padding({ left: 14, right: 14, top: 4, bottom: 4 })
+              }, (item: MealItem) => `${item.id}`)
             }
             .width('100%')
-            .backgroundColor(Color.White)
+            .backgroundColor($r('app.color.surface'))
             .borderRadius(16)
           }
         }, (group: MealGroup) => group.meal)
@@ -417,9 +454,8 @@ struct Index {
   QuickFavoriteSection() {
     Column({ space: 8 }) {
       Row({ space: 6 }) {
-        Text('❤️').fontSize(14)
-        Text('常吃收藏').fontSize(18).fontWeight(FontWeight.Bold).fontColor('#1F2430')
-        Text('点一下直接添加').fontSize(12).fontColor('#9AA1AA')
+        Text('常吃收藏').fontSize(18).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
+        Text('点一下直接添加').fontSize(12).fontColor($r('app.color.ink_tertiary'))
       }
       .width('100%')
 
@@ -427,13 +463,17 @@ struct Index {
         Row({ space: 10 }) {
           ForEach(this.quickItems, (item: FoodItem) => {
             Column({ space: 6 }) {
-              Text(catIcon(item.category)).fontSize(28)
-              Text(item.name).fontSize(13).fontColor('#1F2430')
-              Text(`${item.kcal} kcal`).fontSize(12).fontWeight(FontWeight.Bold).fontColor('#0FA968')
+              Image(catPhoto(item.category))
+                .width(56)
+                .height(56)
+                .borderRadius(28)
+                .objectFit(ImageFit.Cover)
+              Text(item.name).fontSize(13).fontColor($r('app.color.ink'))
+              Text(`${item.kcal} kcal`).fontSize(12).fontWeight(FontWeight.Bold).fontColor($r('app.color.accent'))
             }
             .width(88)
-            .padding({ top: 14, bottom: 14 })
-            .backgroundColor(Color.White)
+            .padding({ top: 10, bottom: 10 })
+            .backgroundColor($r('app.color.surface'))
             .borderRadius(16)
             .onClick(() => this.quickAddFood(item))
           }, (item: FoodItem) => item.name)
@@ -446,7 +486,7 @@ struct Index {
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .margin({ top: 20 })
+    .margin({ top: 8 })
   }
 
   // 我的收藏：收藏的一餐列表（选中后添加到今日，跳记录页预填确认）
@@ -455,57 +495,57 @@ struct Index {
     if (this.favorites.length > 0) {
       Column({ space: 10 }) {
         Row() {
-          Text('我的收藏').fontSize(18).fontWeight(FontWeight.Bold).fontColor('#1F2430')
+          Text('我的收藏').fontSize(18).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
           Blank()
-          Text('点选后添加到今日').fontSize(12).fontColor('#9AA1AA')
+          Text('点选后添加到今日').fontSize(12).fontColor($r('app.color.ink_tertiary'))
         }
         .width('100%')
-        .margin({ top: 20 })
+        .margin({ top: 8 })
 
         ForEach(this.favorites, (f: FavoriteMeal) => {
           Row({ space: 10 }) {
             Column({ space: 3 }) {
               Row({ space: 6 }) {
-                Text(f.meal).fontSize(14).fontWeight(FontWeight.Bold).fontColor('#1F2430')
-                Text(`收藏于 ${f.savedAt}`).fontSize(11).fontColor('#9AA1AA')
+                Text(f.meal).fontSize(14).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink'))
+                Text(`收藏于 ${f.savedAt}`).fontSize(11).fontColor($r('app.color.ink_tertiary'))
               }
               Text(f.items.map((it: FavoriteMealItem) => it.foodName).join('、'))
-                .fontSize(12).fontColor('#9AA1AA')
+                .fontSize(12).fontColor($r('app.color.ink_tertiary'))
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
             .alignItems(HorizontalAlign.Start)
             .layoutWeight(1)
 
-            Text(`${f.totalKcal} kcal`).fontSize(14).fontWeight(FontWeight.Bold).fontColor('#0FA968')
+            Text(`${f.totalKcal} kcal`).fontSize(14).fontWeight(FontWeight.Bold).fontColor($r('app.color.accent'))
 
             Text('删')
-              .fontSize(12).fontColor('#E5484D')
+              .fontSize(12).fontColor($r('app.color.danger'))
               .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-              .backgroundColor('#FDECEC')
+              .backgroundColor($r('app.color.danger_soft'))
               .borderRadius(10)
-              .onClick(() => this.removeFavorite(f.key))
+              .onClick(() => this.removeFavorite(f))
           }
           .width('100%')
           .padding(12)
-          .backgroundColor(this.favSelectedKey === f.key ? '#E6F6EF' : Color.White)
+          .backgroundColor(this.favSelectedKey === f.key ? $r('app.color.accent_soft') : $r('app.color.surface'))
           .borderRadius(16)
           .border({
             width: 1,
-            color: this.favSelectedKey === f.key ? '#0FA968' : Color.Transparent
+            color: this.favSelectedKey === f.key ? $r('app.color.accent') : Color.Transparent
           })
           .onClick(() => {
             this.favSelectedKey = this.favSelectedKey === f.key ? '' : f.key
           })
         }, (f: FavoriteMeal) => f.key)
 
-        Button('添加这一餐到今日 →')
+        Button('添加这一餐到今日')
           .width('100%')
           .height(44)
           .fontSize(15)
           .fontWeight(FontWeight.Bold)
           .fontColor(Color.White)
-          .backgroundColor(this.favSelectedKey !== '' ? '#0FA968' : '#B8E6D3')
+          .backgroundColor(this.favSelectedKey !== '' ? $r('app.color.accent') : $r('app.color.cta_disabled'))
           .enabled(this.favSelectedKey !== '')
           .onClick(() => this.addFavoriteToToday())
       }
@@ -517,10 +557,12 @@ struct Index {
   @Builder
   TabBarItem(idx: number) {
     Column({ space: 2 }) {
-      Text(this.tabIcons[idx]).fontSize(20).opacity(idx === this.activeTab ? 1 : 0.45)
+      Image(idx === this.activeTab ? this.tabIconsOn[idx] : this.tabIconsOff[idx])
+        .width(24)
+        .height(24)
       Text(this.tabNames[idx])
         .fontSize(12)
-        .fontColor(idx === this.activeTab ? '#0FA968' : '#9AA1AA')
+        .fontColor(idx === this.activeTab ? $r('app.color.accent') : $r('app.color.ink_tertiary'))
         .fontWeight(idx === this.activeTab ? FontWeight.Bold : FontWeight.Normal)
     }
     .width('100%')
@@ -539,7 +581,8 @@ struct Index {
         this.FavoriteSection()
       }
       .width('100%')
-      .padding({ left: 16, right: 16, bottom: 24 })
+      // 底部留出 AI 悬浮按钮的高度，避免遮住最后一张卡片
+      .padding({ left: 16, right: 16, bottom: 96 })
     }
     .width('100%')
     .height('100%')
@@ -548,11 +591,17 @@ struct Index {
   }
 
   build() {
-    Navigation(this.pathStack) {
+    Column() {
       // 全局 Tabs：五个主页面共享底部导航栏，任何页面都能直接切换
       Tabs({ barPosition: BarPosition.End, index: this.activeTab }) {
         TabContent() {
-          this.HomeContent()
+          // AI 助手悬浮入口叠在首页右下角
+          Stack({ alignContent: Alignment.BottomEnd }) {
+            this.HomeContent()
+            AiAssistant()
+          }
+          .width('100%')
+          .height('100%')
         }
         .tabBar(this.TabBarItem(0))
 
@@ -572,22 +621,26 @@ struct Index {
         .tabBar(this.TabBarItem(3))
 
         TabContent() {
-          History()
+          // AI 助手悬浮入口叠在历史页右下角
+          Stack({ alignContent: Alignment.BottomEnd }) {
+            History()
+            AiAssistant()
+          }
+          .width('100%')
+          .height('100%')
         }
         .tabBar(this.TabBarItem(4))
       }
       .layoutWeight(1)
       .barMode(BarMode.Fixed)
       .barHeight(54)
-      .backgroundColor(Color.White)
+      .backgroundColor($r('app.color.surface'))
       .onChange((idx: number) => {
         this.activeTab = idx
       })
     }
-    .mode(NavigationMode.Stack)
-    .hideTitleBar(true) // 首页自绘 Header，隐藏系统标题栏
     .width('100%')
     .height('100%')
-    .backgroundColor('#F6F7F9')
+    .backgroundColor($r('app.color.bg_page'))
   }
 }
