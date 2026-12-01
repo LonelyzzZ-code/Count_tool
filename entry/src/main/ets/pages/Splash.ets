@@ -66,6 +66,14 @@ struct Splash {
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
+      // 背景层：延伸进状态栏/导航条避让区补色，消除上下露白（预览器不跑 EntryAbility，
+      // setWindowBackgroundColor 不生效，须在页面层做；动画内容不延伸，不顶进状态栏）
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor($r('app.color.bg_page'))
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+
       // 环形曲线：圆形边框画成的空环，随 beat 一起放大缩小
       Column()
         .width(136)

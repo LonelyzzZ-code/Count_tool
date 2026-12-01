@@ -591,56 +591,68 @@ struct Index {
   }
 
   build() {
-    Column() {
-      // 全局 Tabs：五个主页面共享底部导航栏，任何页面都能直接切换
-      Tabs({ barPosition: BarPosition.End, index: this.activeTab }) {
-        TabContent() {
-          // AI 助手悬浮入口叠在首页右下角
-          Stack({ alignContent: Alignment.BottomEnd }) {
-            this.HomeContent()
-            AiAssistant()
+    Stack() {
+      // 背景层：延伸进状态栏/导航条避让区补色，消除上下露白（预览器不跑 EntryAbility，
+      // setWindowBackgroundColor 不生效，须在页面层做；内容层不延伸，真机上不顶进状态栏）
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor($r('app.color.bg_page'))
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+
+      // 内容层：正常避让系统安全区
+      Column() {
+        // 全局 Tabs：五个主页面共享底部导航栏，任何页面都能直接切换
+        Tabs({ barPosition: BarPosition.End, index: this.activeTab }) {
+          TabContent() {
+            // AI 助手悬浮入口叠在首页右下角
+            Stack({ alignContent: Alignment.BottomEnd }) {
+              this.HomeContent()
+              AiAssistant()
+            }
+            .width('100%')
+            .height('100%')
           }
-          .width('100%')
-          .height('100%')
-        }
-        .tabBar(this.TabBarItem(0))
+          .tabBar(this.TabBarItem(0))
 
-        TabContent() {
-          RecordPage()
-        }
-        .tabBar(this.TabBarItem(1))
-
-        TabContent() {
-          GoalSetting()
-        }
-        .tabBar(this.TabBarItem(2))
-
-        TabContent() {
-          FoodQuery()
-        }
-        .tabBar(this.TabBarItem(3))
-
-        TabContent() {
-          // AI 助手悬浮入口叠在历史页右下角
-          Stack({ alignContent: Alignment.BottomEnd }) {
-            History()
-            AiAssistant()
+          TabContent() {
+            RecordPage()
           }
-          .width('100%')
-          .height('100%')
+          .tabBar(this.TabBarItem(1))
+
+          TabContent() {
+            GoalSetting()
+          }
+          .tabBar(this.TabBarItem(2))
+
+          TabContent() {
+            FoodQuery()
+          }
+          .tabBar(this.TabBarItem(3))
+
+          TabContent() {
+            // AI 助手悬浮入口叠在历史页右下角
+            Stack({ alignContent: Alignment.BottomEnd }) {
+              History()
+              AiAssistant()
+            }
+            .width('100%')
+            .height('100%')
+          }
+          .tabBar(this.TabBarItem(4))
         }
-        .tabBar(this.TabBarItem(4))
+        .layoutWeight(1)
+        .barMode(BarMode.Fixed)
+        .barHeight(54)
+        .backgroundColor($r('app.color.surface'))
+        .onChange((idx: number) => {
+          this.activeTab = idx
+        })
       }
-      .layoutWeight(1)
-      .barMode(BarMode.Fixed)
-      .barHeight(54)
-      .backgroundColor($r('app.color.surface'))
-      .onChange((idx: number) => {
-        this.activeTab = idx
-      })
+      .width('100%')
+      .height('100%')
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.bg_page'))
   }
 }
