@@ -38,7 +38,8 @@ struct Index {
   // ---- 展示数据：由 loadData() 从数据层填充 ----
   @State dateText: string = '' // 日期，如：10月8日 周四
   @State goalKcal: string = '--' // 每日目标
-  @State remainKcal: string = '--' // 今日剩余热量
+  @State remainKcal: string = '--' // 今日剩余热量（恒为正数，超出与否由 overGoal 决定标签）
+  @State overGoal: boolean = false // 今日摄入是否已超出目标
   @State intakeKcal: string = '--' // 今日已摄入
   @State percent: number = 0 // 目标完成百分比
   @State meals: MealGroup[] = [] // 当日饮食记录
@@ -99,7 +100,8 @@ struct Index {
     const summary = isPreview ? MockData.summary(today) : RecordService.getTodaySummary(context, today)
     this.goalKcal = `${summary.goalKcal}`
     this.intakeKcal = `${summary.intakeKcal}`
-    this.remainKcal = `${summary.remainKcal}`
+    this.remainKcal = `${Math.abs(summary.remainKcal)}` // 超标时也只显示正数，负号语义由 overGoal 的标签表达
+    this.overGoal = summary.remainKcal < 0
     // 超标时 percent 封顶 100，避免进度条宽度溢出
     this.percent = summary.goalKcal > 0
       ? Math.min(100, Math.round(summary.intakeKcal * 100 / summary.goalKcal)) : 0
@@ -188,6 +190,36 @@ struct Index {
 
   private onDataChange(): void {
     this.loadData()
+  }
+
+  // 删除当日一条记录（误触撤销入口）：先弹确认再删，deleteRecord 内部 bump，本页 @Watch 自动刷新
+  private delRecord(group: MealGroup, item: MealItem): void {
+    const id = item.id
+    if (id === undefined) {
+      return
+    }
+    if (!isRealEntry()) { // 预览器不可写入，仅提示
+      this.getUIContext().getPromptAction().showToast({ message: '预览器不支持写入，请在模拟器/真机上操作' })
+      return
+    }
+    const dialog: AlertDialogParamWithButtons = {
+      message: `删除「${group.meal} · ${item.name}」这条记录？`,
+      autoCancel: true,
+      primaryButton: {
+        value: '取消',
+        action: () => {
+        }
+      },
+      secondaryButton: {
+        value: '删除',
+        fontColor: $r('app.color.danger'),
+        action: () => {
+          const context = this.getUIContext().getHostContext() as common.UIAbilityContext
+          RecordService.deleteRecord(context, id)
+        }
+      }
+    }
+    this.getUIContext().showAlertDialog(dialog)
   }
 
   // 收藏今日某一餐（取整餐明细快照，同餐重复收藏即覆盖）
@@ -286,7 +318,7 @@ struct Index {
   SummaryCard() {
     Column() {
       Row() {
-        Text('今日剩余热量').fontSize(14).fontColor($r('app.color.on_dark_muted'))
+        Text(this.overGoal ? '今日超出热量' : '今日剩余热量').fontSize(14).fontColor($r('app.color.on_dark_muted'))
 
         Blank()
 
@@ -434,6 +466,15 @@ struct Index {
                     .fontSize(15)
                     .fontWeight(FontWeight.Bold)
                     .fontColor($r('app.color.ink'))
+                  // 删除入口：误触多记时可立即删掉这一条（确认后删库，各页经总线同步）
+                  Text('删')
+                    .fontSize(12)
+                    .fontColor($r('app.color.danger'))
+                    .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+                    .backgroundColor($r('app.color.danger_soft'))
+                    .borderRadius(10)
+                    .margin({ left: 8 })
+                    .onClick(() => this.delRecord(group, item))
                 }
                 .width('100%')
                 .padding({ left: 14, right: 14, top: 4, bottom: 4 })
@@ -443,7 +484,7 @@ struct Index {
             .backgroundColor($r('app.color.surface'))
             .borderRadius(16)
           }
-        }, (group: MealGroup) => group.meal)
+        }, (group: MealGroup) => `${group.meal}_${this.recordVersion}`) // key 带数据版本：ForEach 同键复用旧组件不刷新，同餐再记一条时列表才会重建
       }
       .width('100%')
     }
@@ -537,7 +578,7 @@ struct Index {
           .onClick(() => {
             this.favSelectedKey = this.favSelectedKey === f.key ? '' : f.key
           })
-        }, (f: FavoriteMeal) => f.key)
+        }, (f: FavoriteMeal) => `${f.key}_${f.savedAt}`) // savedAt 参与键值：重复收藏覆盖同 key 收藏时，行内容才能刷新
 
         Button('添加这一餐到今日')
           .width('100%')

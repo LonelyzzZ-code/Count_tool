@@ -89,7 +89,9 @@ export struct GoalSetting {
       .width('100%')
 
       if (this.summary !== null) {
-        Text(`今日已摄入 ${this.summary.intakeKcal} kcal，剩余 ${this.summary.remainKcal} kcal`)
+        Text(this.summary.remainKcal >= 0
+          ? `今日已摄入 ${this.summary.intakeKcal} kcal，剩余 ${this.summary.remainKcal} kcal`
+          : `今日已摄入 ${this.summary.intakeKcal} kcal，已超出 ${-this.summary.remainKcal} kcal`)
           .fontSize(13).fontColor($r('app.color.on_dark'))
       }
     }

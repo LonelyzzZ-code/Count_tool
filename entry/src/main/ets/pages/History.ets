@@ -215,7 +215,7 @@ export struct History {
                       .maxLines(1)
                   }
                   .layoutWeight(1)
-                }, (d: DayStat) => d.date)
+                }, (d: DayStat) => `${d.date}_${this.recordVersion}`) // key 带数据版本：ForEach 同键会复用旧组件不刷新，改目标/记一笔后柱形才能重算
               }
               .alignItems(VerticalAlign.Bottom)
               .width('100%')
@@ -321,7 +321,7 @@ export struct History {
               .backgroundColor($r('app.color.surface'))
               .borderRadius(16)
               .width('100%')
-            }, (d: DayStat) => d.date)
+            }, (d: DayStat) => `${d.date}_${this.recordVersion}`) // key 带数据版本：改目标后各日"剩余/超出"与展开明细才能同步
           }
           .alignItems(HorizontalAlign.Start)
           .width('100%')
